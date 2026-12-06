@@ -1,0 +1,62 @@
+[
+  {
+    "name": "missing_user_breaks_caller",
+    "description": "Return None instead of raising when a user does not exist.",
+    "base": {
+      "users.py": "def get_user(user_id):\n    raise LookupError(user_id)\n",
+      "billing.py": "from users import get_user\n\ndef create_invoice(user_id):\n    user = get_user(user_id)\n    return user.id\n",
+      "tests/test_billing.py": "from billing import create_invoice\n\ndef test_missing_user():\n    try:\n        create_invoice(99)\n    except LookupError:\n        return\n    raise AssertionError('expected LookupError')\n"
+    },
+    "head": {
+      "users.py": "def get_user(user_id):\n    return None\n",
+      "billing.py": "from users import get_user\n\ndef create_invoice(user_id):\n    user = get_user(user_id)\n    return user.id\n",
+      "tests/test_billing.py": "from billing import create_invoice\n\ndef test_missing_user():\n    try:\n        create_invoice(99)\n    except LookupError:\n        return\n    raise AssertionError('expected LookupError')\n"
+    },
+    "expected_findings": [{"file": "users.py", "version": "head", "line": 2}],
+    "expected_context": [{"symbol": "billing.create_invoice", "version": "head"}]
+  },
+  {
+    "name": "missing_user_handled_safely",
+    "description": "Return None for missing users and update the caller and test to handle it.",
+    "base": {
+      "users.py": "def get_user(user_id):\n    raise LookupError(user_id)\n",
+      "billing.py": "from users import get_user\n\ndef create_invoice(user_id):\n    user = get_user(user_id)\n    return user.id\n",
+      "tests/test_billing.py": "from billing import create_invoice\n\ndef test_missing_user():\n    try:\n        create_invoice(99)\n    except LookupError:\n        return\n    raise AssertionError('expected LookupError')\n"
+    },
+    "head": {
+      "users.py": "def get_user(user_id):\n    return None\n",
+      "billing.py": "from users import get_user\n\ndef create_invoice(user_id):\n    user = get_user(user_id)\n    if user is None:\n        return None\n    return user.id\n",
+      "tests/test_billing.py": "from billing import create_invoice\n\ndef test_missing_user():\n    assert create_invoice(99) is None\n"
+    },
+    "expected_findings": [],
+    "expected_context": [{"symbol": "billing.create_invoice", "version": "head"}, {"symbol": "tests.test_billing.test_missing_user", "version": "head"}]
+  },
+  {
+    "name": "deleted_function_breaks_import",
+    "description": "Remove the legacy user lookup function.",
+    "base": {
+      "users.py": "def get_user(user_id):\n    return user_id\n",
+      "billing.py": "from users import get_user\n\ndef create_invoice(user_id):\n    return get_user(user_id)\n"
+    },
+    "head": {
+      "users.py": "# Legacy lookup removed.\n",
+      "billing.py": "from users import get_user\n\ndef create_invoice(user_id):\n    return get_user(user_id)\n"
+    },
+    "expected_findings": [{"file": "users.py", "version": "head", "line": 1}],
+    "expected_context": [{"symbol": "billing.create_invoice", "version": "head"}]
+  },
+  {
+    "name": "preexisting_failure_is_not_new",
+    "description": "Add a docstring to the user lookup function.",
+    "base": {
+      "users.py": "def get_user(user_id):\n    return None\n",
+      "billing.py": "from users import get_user\n\ndef create_invoice(user_id):\n    user = get_user(user_id)\n    return user.id\n"
+    },
+    "head": {
+      "users.py": "def get_user(user_id):\n    \"\"\"Find a user by identifier.\"\"\"\n    return None\n",
+      "billing.py": "from users import get_user\n\ndef create_invoice(user_id):\n    user = get_user(user_id)\n    return user.id\n"
+    },
+    "expected_findings": [],
+    "expected_context": [{"symbol": "billing.create_invoice", "version": "head"}]
+  }
+]

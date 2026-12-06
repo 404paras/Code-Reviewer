@@ -1,0 +1,2130 @@
+{
+  "files": [
+    {
+      "module": "context_builder.config",
+      "file": "context_builder/config.py",
+      "imports": {
+        "os": "os",
+        "dataclass": "dataclasses.dataclass"
+      },
+      "symbols": [
+        {
+          "name": "CodeSearchConfig",
+          "qualified_name": "context_builder.config.CodeSearchConfig",
+          "type": "class",
+          "file": "context_builder/config.py",
+          "start_line": 7,
+          "end_line": 38,
+          "source": "class CodeSearchConfig:\n    \"\"\"Configuration for code search operations.\"\"\"\n    base_path: str\n    embedding_model: str = \"sentence-transformers/all-MiniLM-L6-v2\"\n    slm_model: str = \"google/gemma-2b\" #google/gemma-3-1b-it\n    chunk_size: int = 2000\n    chunk_overlap: int = 200\n    output_dir: str = \"./output\"\n\n    @classmethod\n    def from_env(cls) -> \"CodeSearchConfig\":\n        \"\"\"Load configuration from environment variables.\"\"\"\n        output_dir = os.getenv(\"OUTPUT_DIR\", \"./output\")\n        # Ensure output directory exists\n        try:\n            os.makedirs(output_dir, exist_ok=True)\n        except OSError:\n            # If creation fails, fall back to current directory\n            output_dir = \"./output\"\n            os.makedirs(output_dir, exist_ok=True)\n        # Use the user-provided path by default (can be overridden with CODE_SEARCH_BASE_PATH)\n        base_path = os.getenv(\"CODE_SEARCH_BASE_PATH\", \"/Users/I768770/Desktop/Work/experminet/agentcode/context_builder\")\n        base_path = os.path.abspath(base_path)\n\n        return cls(\n            base_path=base_path,\n            embedding_model=os.getenv(\"EMBEDDING_MODEL\", \"sentence-transformers/all-MiniLM-L6-v2\"),\n            slm_model=os.getenv(\"SLM_MODEL\", \"google/gemma-2b\"),\n            chunk_size=int(os.getenv(\"CHUNK_SIZE\", \"2000\")),\n            chunk_overlap=int(os.getenv(\"CHUNK_OVERLAP\", \"200\")),\n            output_dir=output_dir,\n        )",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "from_env",
+          "qualified_name": "context_builder.config.CodeSearchConfig.from_env",
+          "type": "function",
+          "file": "context_builder/config.py",
+          "start_line": 17,
+          "end_line": 38,
+          "source": "def from_env(cls) -> \"CodeSearchConfig\":\n        \"\"\"Load configuration from environment variables.\"\"\"\n        output_dir = os.getenv(\"OUTPUT_DIR\", \"./output\")\n        # Ensure output directory exists\n        try:\n            os.makedirs(output_dir, exist_ok=True)\n        except OSError:\n            # If creation fails, fall back to current directory\n            output_dir = \"./output\"\n            os.makedirs(output_dir, exist_ok=True)\n        # Use the user-provided path by default (can be overridden with CODE_SEARCH_BASE_PATH)\n        base_path = os.getenv(\"CODE_SEARCH_BASE_PATH\", \"/Users/I768770/Desktop/Work/experminet/agentcode/context_builder\")\n        base_path = os.path.abspath(base_path)\n\n        return cls(\n            base_path=base_path,\n            embedding_model=os.getenv(\"EMBEDDING_MODEL\", \"sentence-transformers/all-MiniLM-L6-v2\"),\n            slm_model=os.getenv(\"SLM_MODEL\", \"google/gemma-2b\"),\n            chunk_size=int(os.getenv(\"CHUNK_SIZE\", \"2000\")),\n            chunk_overlap=int(os.getenv(\"CHUNK_OVERLAP\", \"200\")),\n            output_dir=output_dir,\n        )",
+          "parameters": [
+            "cls"
+          ],
+          "calls": [
+            "os.getenv",
+            "os.makedirs",
+            "os.makedirs",
+            "os.getenv",
+            "os.path.abspath",
+            "cls",
+            "os.getenv",
+            "os.getenv",
+            "int",
+            "os.getenv",
+            "int",
+            "os.getenv"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.__init__",
+      "file": "context_builder/__init__.py",
+      "imports": {},
+      "symbols": []
+    },
+    {
+      "module": "context-creater.main",
+      "file": "context-creater/main.py",
+      "imports": {
+        "AutoTokenizer": "transformers.AutoTokenizer",
+        "GemmaForCausalLM": "transformers.GemmaForCausalLM",
+        "AutoProcessor": "transformers.AutoProcessor",
+        "AutoModelForMultimodalLM": "transformers.AutoModelForMultimodalLM"
+      },
+      "symbols": []
+    },
+    {
+      "module": "context_builder.pipeline.build_index",
+      "file": "context_builder/pipeline/build_index.py",
+      "imports": {
+        "List": "typing.List",
+        "Tuple": "typing.Tuple",
+        "Optional": "typing.Optional",
+        "os": "os",
+        "sys": "sys",
+        "tqdm": "tqdm.tqdm",
+        "Embedder": "context_builder.core.code_embedding.Embedder",
+        "default_embedder": "context_builder.core.code_embedding.default_embedder",
+        "CodeChunker": "context_builder.core.code_splitter.CodeChunker",
+        "Splitter": "context_builder.core.code_splitter.Splitter",
+        "ChunkRecord": "context_builder.core.chunk_store.ChunkRecord",
+        "ChunkStore": "context_builder.core.chunk_store.ChunkStore",
+        "CsvChunkStore": "context_builder.core.chunk_store.CsvChunkStore",
+        "FileMetadataStore": "context_builder.core.chunk_store.FileMetadataStore",
+        "CsvFileMetadataStore": "context_builder.core.chunk_store.CsvFileMetadataStore",
+        "DiscoveredFile": "context_builder.core.file_walker.DiscoveredFile",
+        "FileWalker": "context_builder.core.file_walker.FileWalker",
+        "FileMetadata": "context_builder.core.file_metadata.FileMetadata",
+        "MetadataGenerator": "context_builder.core.file_metadata.MetadataGenerator",
+        "EnhancedFileMetadata": "context_builder.core.file_metadata.EnhancedFileMetadata",
+        "FileSampler": "context_builder.core.file_sampler.FileSampler",
+        "CodeSearchConfig": "context_builder.config.CodeSearchConfig",
+        "GemmaMetadataGenerator": "context_builder.core.slm_metadata.GemmaMetadataGenerator",
+        "HybridMetadataGenerator": "context_builder.core.hybrid_metadata.HybridMetadataGenerator"
+      },
+      "symbols": [
+        {
+          "name": "IndexBuilder",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder",
+          "type": "class",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 26,
+          "end_line": 256,
+          "source": "class IndexBuilder:\n    \"\"\"\n    Composes the whole indexing pipeline:\n\n        FileWalker          \u2192 discover files\n        MetadataGenerator   \u2192 analyze files with SLM (optional)\n        Splitter            \u2192 chunk each file\n        Embedder            \u2192 embed all chunks in one batched pass (model loads once)\n        ChunkStore          \u2192 persist records + embeddings\n        FileMetadataStore   \u2192 persist file metadata (optional)\n\n    Any of these dependencies can be swapped by passing a different implementation.\n    \"\"\"\n\n    def __init__(\n        self,\n        walker: FileWalker,\n        splitter: Splitter,\n        embedder: Embedder,\n        store: ChunkStore,\n        metadata_generator: Optional[MetadataGenerator] = None,\n        metadata_store: Optional[FileMetadataStore] = None,\n    ):\n        self.walker = walker\n        self.splitter = splitter\n        self.embedder = embedder\n        self.store = store\n        self.metadata_generator = metadata_generator\n        self.metadata_store = metadata_store\n\n    # ------------------------------------------------------------------\n    # Steps (public so you can call them individually if needed)\n    # ------------------------------------------------------------------\n\n    def _read_file(self, discovered: DiscoveredFile) -> Optional[str]:\n        \"\"\"Read file content, return None if unreadable or empty.\"\"\"\n        try:\n            with open(discovered.full_path, \"r\", encoding=\"utf-8\") as f:\n                content = f.read()\n        except (UnicodeDecodeError, OSError) as e:\n            print(f\"\u26a0\ufe0f  Skipping {discovered.relative_path}: {e}\")\n            return None\n\n        if not content.strip():\n            return None\n\n        return content\n\n    def _chunk_file_from_content(self, discovered: DiscoveredFile, content: str) -> List[ChunkRecord]:\n        \"\"\"Turn file content into chunk records (no embeddings yet).\"\"\"\n        try:\n            chunks = self.splitter.split(content, language=discovered.language)\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Could not chunk {discovered.relative_path}: {e}\")\n            return []\n\n        lines = content.splitlines()\n        records: List[ChunkRecord] = []\n        for chunk in chunks:\n            if chunk.start >= 0 and chunk.end >= 0:\n                text = \"\\n\".join(lines[chunk.start : chunk.end])\n            else:\n                text = chunk.text\n\n            records.append(ChunkRecord(\n                file_path=discovered.relative_path,\n                file_name=discovered.file_name,\n                language=discovered.language,\n                start_line=chunk.start,\n                end_line=chunk.end,\n                text=text,\n                size=chunk.size,\n            ))\n        return records\n\n    def _generate_file_metadata(self, discovered: DiscoveredFile) -> Optional[FileMetadata]:\n        \"\"\"DEPRECATED: Use _generate_metadata_from_content instead.\n\n        Generate metadata for a file using SLM analysis.\n        Kept for backward compatibility.\n        \"\"\"\n        content = self._read_file(discovered)\n        if not content:\n            return None\n\n        # Sample 20% of the file\n        sample = FileSampler.sample_file(content)\n\n        # Generate metadata\n        try:\n            metadata = self.metadata_generator.generate(\n                file_path=discovered.relative_path,\n                sample_content=sample,\n                language=discovered.language\n            )\n            return metadata\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Failed to generate metadata for {discovered.relative_path}: {e}\")\n            return None\n\n    def _generate_metadata_from_content(self, discovered: DiscoveredFile, content: str, chunk_ids: List[int]) -> Optional[EnhancedFileMetadata]:\n        \"\"\"Generate metadata for a file using hybrid analysis with chunk IDs from cached content.\"\"\"\n        if not self.metadata_generator:\n            return None\n\n        # Sample 20% of the file\n        sample = FileSampler.sample_file(content)\n\n        # Generate metadata with chunk IDs\n        try:\n            # Check if generator supports hybrid mode (has 'full_content' parameter)\n            metadata = self.metadata_generator.generate(\n                file_path=discovered.relative_path,\n                full_content=content,  # NEW: pass full content for static analysis\n                sample_content=sample,\n                language=discovered.language\n            )\n            # Add chunk IDs to metadata\n            metadata.chunk_ids = chunk_ids\n            return metadata\n        except TypeError:\n            # Fallback to legacy generator (old API)\n            metadata = self.metadata_generator.generate(\n                file_path=discovered.relative_path,\n                sample_content=sample,\n                language=discovered.language\n            )\n            metadata.chunk_ids = chunk_ids\n            return metadata\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Failed to generate metadata for {discovered.relative_path}: {e}\")\n            return None\n\n    def _chunk_file(self, discovered: DiscoveredFile) -> List[ChunkRecord]:\n        \"\"\"DEPRECATED: Use _chunk_file_from_content instead.\n\n        Read one file and turn it into chunk records (no embeddings yet).\n        Kept for backward compatibility.\n        \"\"\"\n        content = self._read_file(discovered)\n        if content is None:\n            return []\n\n        return self._chunk_file_from_content(discovered, content)\n\n    def collect_records(self) -> List[ChunkRecord]:\n        \"\"\"Walk all files and return every chunk as a `ChunkRecord`.\"\"\"\n        all_records: List[ChunkRecord] = []\n        for discovered in self.walker.walk():\n            recs = self._chunk_file(discovered)\n            if recs:\n                print(f\"\ud83d\udcc4 {discovered.relative_path}  \u2192  {len(recs)} chunks\")\n                all_records.extend(recs)\n        return all_records\n\n    def build(self) -> Tuple[List[ChunkRecord], \"np.ndarray\", List[FileMetadata]]:\n        \"\"\"Full pipeline: chunk + generate metadata with chunk IDs + embed + persist.\"\"\"\n        print(f\"\ud83d\udd0e Scanning: {self.walker.base_path}\")\n\n        # Step 1: Walk file tree once and collect all files\n        print(f\"\\n\ud83d\udcc2 Discovering files...\")\n        discovered_files = list(self.walker.walk())\n        print(f\"   Found {len(discovered_files)} files\")\n\n        # Step 2: Read files once and chunk them\n        print(f\"\\n\ud83d\udcc4 Reading and chunking files...\")\n        file_contents = {}  # Cache: relative_path -> content\n        all_records = []\n\n        for discovered in discovered_files:\n            content = self._read_file(discovered)\n            if content is None:\n                continue\n\n            # Cache content for later metadata generation\n            file_contents[discovered.relative_path] = content\n\n            # Chunk using cached content\n            records = self._chunk_file_from_content(discovered, content)\n            if records:\n                print(f\"   \u2713 {discovered.relative_path} \u2192 {len(records)} chunks\")\n                all_records.extend(records)\n\n        print(f\"\\n\ud83d\udce6 Collected {len(all_records)} chunks across {len(file_contents)} files\")\n\n        if not all_records:\n            print(\"Nothing to embed.\")\n            return all_records, None, []\n\n        # Step 3: Generate file metadata with chunk IDs (if enabled)\n        all_metadata: List[FileMetadata] = []\n        if self.metadata_generator:\n            print(\"\\n\ud83d\udccb Generating file metadata with SLM...\")\n            print(\"   (This may take a few minutes for large codebases)\")\n\n            # Group chunks by file and assign IDs\n            file_to_chunks = {}\n            for idx, record in enumerate(all_records):\n                if record.file_path not in file_to_chunks:\n                    file_to_chunks[record.file_path] = []\n                file_to_chunks[record.file_path].append(idx)\n\n            # Generate metadata for each file using cached content\n            files_to_process = [\n                d for d in discovered_files\n                if file_contents.get(d.relative_path) and file_to_chunks.get(d.relative_path)\n            ]\n            for discovered in tqdm(files_to_process, desc=\"   Metadata\", unit=\"file\"):\n                content = file_contents[discovered.relative_path]\n                chunk_ids = file_to_chunks[discovered.relative_path]\n\n                tqdm.write(f\"   \u23f3 Processing {discovered.relative_path}...\")\n                metadata = self._generate_metadata_from_content(discovered, content, chunk_ids)\n                if metadata:\n                    tqdm.write(f\"   \u2713 {discovered.relative_path} ({len(chunk_ids)} chunks)\")\n                    all_metadata.append(metadata)\n\n            if self.metadata_store and all_metadata:\n                self.metadata_store.save(all_metadata)\n                print(f\"\\n\u2705 Generated metadata for {len(all_metadata)} files\")\n\n        # Step 4: Embed chunks\n        texts = [r.text for r in all_records]\n        print(f\"\\n\ud83d\udd22 Embedding {len(texts)} chunks ...\")\n        embeddings = self.embedder.embed(texts)\n        print(f\"   shape={embeddings.shape}, dtype={embeddings.dtype}\")\n\n        # Step 5: Persist\n        self.store.save(all_records, embeddings)\n\n        return all_records, embeddings, all_metadata",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder.__init__",
+          "type": "function",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 40,
+          "end_line": 54,
+          "source": "def __init__(\n        self,\n        walker: FileWalker,\n        splitter: Splitter,\n        embedder: Embedder,\n        store: ChunkStore,\n        metadata_generator: Optional[MetadataGenerator] = None,\n        metadata_store: Optional[FileMetadataStore] = None,\n    ):\n        self.walker = walker\n        self.splitter = splitter\n        self.embedder = embedder\n        self.store = store\n        self.metadata_generator = metadata_generator\n        self.metadata_store = metadata_store",
+          "parameters": [
+            "self",
+            "walker: FileWalker",
+            "splitter: Splitter",
+            "embedder: Embedder",
+            "store: ChunkStore",
+            "metadata_generator: Optional[MetadataGenerator] = None",
+            "metadata_store: Optional[FileMetadataStore] = None"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "_read_file",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder._read_file",
+          "type": "function",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 60,
+          "end_line": 72,
+          "source": "def _read_file(self, discovered: DiscoveredFile) -> Optional[str]:\n        \"\"\"Read file content, return None if unreadable or empty.\"\"\"\n        try:\n            with open(discovered.full_path, \"r\", encoding=\"utf-8\") as f:\n                content = f.read()\n        except (UnicodeDecodeError, OSError) as e:\n            print(f\"\u26a0\ufe0f  Skipping {discovered.relative_path}: {e}\")\n            return None\n\n        if not content.strip():\n            return None\n\n        return content",
+          "parameters": [
+            "self",
+            "discovered: DiscoveredFile"
+          ],
+          "calls": [
+            "open",
+            "f.read",
+            "print",
+            "content.strip"
+          ],
+          "route": null
+        },
+        {
+          "name": "_chunk_file_from_content",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder._chunk_file_from_content",
+          "type": "function",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 74,
+          "end_line": 99,
+          "source": "def _chunk_file_from_content(self, discovered: DiscoveredFile, content: str) -> List[ChunkRecord]:\n        \"\"\"Turn file content into chunk records (no embeddings yet).\"\"\"\n        try:\n            chunks = self.splitter.split(content, language=discovered.language)\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Could not chunk {discovered.relative_path}: {e}\")\n            return []\n\n        lines = content.splitlines()\n        records: List[ChunkRecord] = []\n        for chunk in chunks:\n            if chunk.start >= 0 and chunk.end >= 0:\n                text = \"\\n\".join(lines[chunk.start : chunk.end])\n            else:\n                text = chunk.text\n\n            records.append(ChunkRecord(\n                file_path=discovered.relative_path,\n                file_name=discovered.file_name,\n                language=discovered.language,\n                start_line=chunk.start,\n                end_line=chunk.end,\n                text=text,\n                size=chunk.size,\n            ))\n        return records",
+          "parameters": [
+            "self",
+            "discovered: DiscoveredFile",
+            "content: str"
+          ],
+          "calls": [
+            "self.splitter.split",
+            "print",
+            "content.splitlines",
+            "\"\\n\".join",
+            "records.append",
+            "ChunkRecord"
+          ],
+          "route": null
+        },
+        {
+          "name": "_generate_file_metadata",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder._generate_file_metadata",
+          "type": "function",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 101,
+          "end_line": 124,
+          "source": "def _generate_file_metadata(self, discovered: DiscoveredFile) -> Optional[FileMetadata]:\n        \"\"\"DEPRECATED: Use _generate_metadata_from_content instead.\n\n        Generate metadata for a file using SLM analysis.\n        Kept for backward compatibility.\n        \"\"\"\n        content = self._read_file(discovered)\n        if not content:\n            return None\n\n        # Sample 20% of the file\n        sample = FileSampler.sample_file(content)\n\n        # Generate metadata\n        try:\n            metadata = self.metadata_generator.generate(\n                file_path=discovered.relative_path,\n                sample_content=sample,\n                language=discovered.language\n            )\n            return metadata\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Failed to generate metadata for {discovered.relative_path}: {e}\")\n            return None",
+          "parameters": [
+            "self",
+            "discovered: DiscoveredFile"
+          ],
+          "calls": [
+            "self._read_file",
+            "FileSampler.sample_file",
+            "self.metadata_generator.generate",
+            "print"
+          ],
+          "route": null
+        },
+        {
+          "name": "_generate_metadata_from_content",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder._generate_metadata_from_content",
+          "type": "function",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 126,
+          "end_line": 157,
+          "source": "def _generate_metadata_from_content(self, discovered: DiscoveredFile, content: str, chunk_ids: List[int]) -> Optional[EnhancedFileMetadata]:\n        \"\"\"Generate metadata for a file using hybrid analysis with chunk IDs from cached content.\"\"\"\n        if not self.metadata_generator:\n            return None\n\n        # Sample 20% of the file\n        sample = FileSampler.sample_file(content)\n\n        # Generate metadata with chunk IDs\n        try:\n            # Check if generator supports hybrid mode (has 'full_content' parameter)\n            metadata = self.metadata_generator.generate(\n                file_path=discovered.relative_path,\n                full_content=content,  # NEW: pass full content for static analysis\n                sample_content=sample,\n                language=discovered.language\n            )\n            # Add chunk IDs to metadata\n            metadata.chunk_ids = chunk_ids\n            return metadata\n        except TypeError:\n            # Fallback to legacy generator (old API)\n            metadata = self.metadata_generator.generate(\n                file_path=discovered.relative_path,\n                sample_content=sample,\n                language=discovered.language\n            )\n            metadata.chunk_ids = chunk_ids\n            return metadata\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Failed to generate metadata for {discovered.relative_path}: {e}\")\n            return None",
+          "parameters": [
+            "self",
+            "discovered: DiscoveredFile",
+            "content: str",
+            "chunk_ids: List[int]"
+          ],
+          "calls": [
+            "FileSampler.sample_file",
+            "self.metadata_generator.generate",
+            "self.metadata_generator.generate",
+            "print"
+          ],
+          "route": null
+        },
+        {
+          "name": "_chunk_file",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder._chunk_file",
+          "type": "function",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 159,
+          "end_line": 169,
+          "source": "def _chunk_file(self, discovered: DiscoveredFile) -> List[ChunkRecord]:\n        \"\"\"DEPRECATED: Use _chunk_file_from_content instead.\n\n        Read one file and turn it into chunk records (no embeddings yet).\n        Kept for backward compatibility.\n        \"\"\"\n        content = self._read_file(discovered)\n        if content is None:\n            return []\n\n        return self._chunk_file_from_content(discovered, content)",
+          "parameters": [
+            "self",
+            "discovered: DiscoveredFile"
+          ],
+          "calls": [
+            "self._read_file",
+            "self._chunk_file_from_content"
+          ],
+          "route": null
+        },
+        {
+          "name": "collect_records",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder.collect_records",
+          "type": "function",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 171,
+          "end_line": 179,
+          "source": "def collect_records(self) -> List[ChunkRecord]:\n        \"\"\"Walk all files and return every chunk as a `ChunkRecord`.\"\"\"\n        all_records: List[ChunkRecord] = []\n        for discovered in self.walker.walk():\n            recs = self._chunk_file(discovered)\n            if recs:\n                print(f\"\ud83d\udcc4 {discovered.relative_path}  \u2192  {len(recs)} chunks\")\n                all_records.extend(recs)\n        return all_records",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "self.walker.walk",
+            "self._chunk_file",
+            "print",
+            "len",
+            "all_records.extend"
+          ],
+          "route": null
+        },
+        {
+          "name": "build",
+          "qualified_name": "context_builder.pipeline.build_index.IndexBuilder.build",
+          "type": "function",
+          "file": "context_builder/pipeline/build_index.py",
+          "start_line": 181,
+          "end_line": 256,
+          "source": "def build(self) -> Tuple[List[ChunkRecord], \"np.ndarray\", List[FileMetadata]]:\n        \"\"\"Full pipeline: chunk + generate metadata with chunk IDs + embed + persist.\"\"\"\n        print(f\"\ud83d\udd0e Scanning: {self.walker.base_path}\")\n\n        # Step 1: Walk file tree once and collect all files\n        print(f\"\\n\ud83d\udcc2 Discovering files...\")\n        discovered_files = list(self.walker.walk())\n        print(f\"   Found {len(discovered_files)} files\")\n\n        # Step 2: Read files once and chunk them\n        print(f\"\\n\ud83d\udcc4 Reading and chunking files...\")\n        file_contents = {}  # Cache: relative_path -> content\n        all_records = []\n\n        for discovered in discovered_files:\n            content = self._read_file(discovered)\n            if content is None:\n                continue\n\n            # Cache content for later metadata generation\n            file_contents[discovered.relative_path] = content\n\n            # Chunk using cached content\n            records = self._chunk_file_from_content(discovered, content)\n            if records:\n                print(f\"   \u2713 {discovered.relative_path} \u2192 {len(records)} chunks\")\n                all_records.extend(records)\n\n        print(f\"\\n\ud83d\udce6 Collected {len(all_records)} chunks across {len(file_contents)} files\")\n\n        if not all_records:\n            print(\"Nothing to embed.\")\n            return all_records, None, []\n\n        # Step 3: Generate file metadata with chunk IDs (if enabled)\n        all_metadata: List[FileMetadata] = []\n        if self.metadata_generator:\n            print(\"\\n\ud83d\udccb Generating file metadata with SLM...\")\n            print(\"   (This may take a few minutes for large codebases)\")\n\n            # Group chunks by file and assign IDs\n            file_to_chunks = {}\n            for idx, record in enumerate(all_records):\n                if record.file_path not in file_to_chunks:\n                    file_to_chunks[record.file_path] = []\n                file_to_chunks[record.file_path].append(idx)\n\n            # Generate metadata for each file using cached content\n            files_to_process = [\n                d for d in discovered_files\n                if file_contents.get(d.relative_path) and file_to_chunks.get(d.relative_path)\n            ]\n            for discovered in tqdm(files_to_process, desc=\"   Metadata\", unit=\"file\"):\n                content = file_contents[discovered.relative_path]\n                chunk_ids = file_to_chunks[discovered.relative_path]\n\n                tqdm.write(f\"   \u23f3 Processing {discovered.relative_path}...\")\n                metadata = self._generate_metadata_from_content(discovered, content, chunk_ids)\n                if metadata:\n                    tqdm.write(f\"   \u2713 {discovered.relative_path} ({len(chunk_ids)} chunks)\")\n                    all_metadata.append(metadata)\n\n            if self.metadata_store and all_metadata:\n                self.metadata_store.save(all_metadata)\n                print(f\"\\n\u2705 Generated metadata for {len(all_metadata)} files\")\n\n        # Step 4: Embed chunks\n        texts = [r.text for r in all_records]\n        print(f\"\\n\ud83d\udd22 Embedding {len(texts)} chunks ...\")\n        embeddings = self.embedder.embed(texts)\n        print(f\"   shape={embeddings.shape}, dtype={embeddings.dtype}\")\n\n        # Step 5: Persist\n        self.store.save(all_records, embeddings)\n\n        return all_records, embeddings, all_metadata",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "print",
+            "print",
+            "list",
+            "self.walker.walk",
+            "print",
+            "len",
+            "print",
+            "self._read_file",
+            "self._chunk_file_from_content",
+            "print",
+            "len",
+            "all_records.extend",
+            "print",
+            "len",
+            "len",
+            "print",
+            "print",
+            "print",
+            "enumerate",
+            "file_to_chunks[record.file_path].append",
+            "file_contents.get",
+            "file_to_chunks.get",
+            "tqdm",
+            "tqdm.write",
+            "self._generate_metadata_from_content",
+            "tqdm.write",
+            "len",
+            "all_metadata.append",
+            "self.metadata_store.save",
+            "print",
+            "len",
+            "print",
+            "len",
+            "self.embedder.embed",
+            "print",
+            "self.store.save"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.pipeline.__init__",
+      "file": "context_builder/pipeline/__init__.py",
+      "imports": {},
+      "symbols": []
+    },
+    {
+      "module": "context_builder.pipeline.search",
+      "file": "context_builder/pipeline/search.py",
+      "imports": {
+        "sys": "sys",
+        "os": "os",
+        "dataclass": "dataclasses.dataclass",
+        "List": "typing.List",
+        "Optional": "typing.Optional",
+        "np": "numpy",
+        "pd": "pandas",
+        "Embedder": "..core.code_embedding.Embedder",
+        "default_embedder": "..core.code_embedding.default_embedder",
+        "ChunkStore": "..core.chunk_store.ChunkStore",
+        "CsvChunkStore": "..core.chunk_store.CsvChunkStore",
+        "FileMetadataStore": "..core.chunk_store.FileMetadataStore",
+        "CsvFileMetadataStore": "..core.chunk_store.CsvFileMetadataStore"
+      },
+      "symbols": [
+        {
+          "name": "SearchHit",
+          "qualified_name": "context_builder.pipeline.search.SearchHit",
+          "type": "class",
+          "file": "context_builder/pipeline/search.py",
+          "start_line": 50,
+          "end_line": 61,
+          "source": "class SearchHit:\n    score: float\n    file_path: str\n    file_name: str\n    language: str\n    start_line: int\n    end_line: int\n    text: str\n    size: int\n    # Optional metadata fields\n    file_purpose: Optional[str] = None\n    file_type: Optional[str] = None",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "SemanticSearcher",
+          "qualified_name": "context_builder.pipeline.search.SemanticSearcher",
+          "type": "class",
+          "file": "context_builder/pipeline/search.py",
+          "start_line": 68,
+          "end_line": 148,
+          "source": "class SemanticSearcher:\n    \"\"\"\n    Cosine-similarity top-k search over a persisted chunk store.\n\n    The store is loaded ONCE at construction time and reused for every query.\n    The embedder is a singleton, so it also stays in memory.\n    Optionally loads file metadata to enrich search results.\n    \"\"\"\n\n    def __init__(\n        self,\n        embedder: Embedder,\n        store: ChunkStore,\n        metadata_store: Optional[FileMetadataStore] = None\n    ):\n        self.embedder = embedder\n        self.store = store\n        self.metadata_store = metadata_store\n\n        # Load metadata + embedding matrix eagerly (once per process)\n        self._meta, self._vectors = store.load()\n\n        # Load file metadata if available\n        self._file_metadata: Optional[pd.DataFrame] = None\n        if metadata_store:\n            try:\n                self._file_metadata = metadata_store.load()\n                print(f\"\u2705 Loaded metadata for {len(self._file_metadata)} files\")\n            except Exception as e:\n                print(f\"\u26a0\ufe0f  Could not load file metadata: {e}\")\n\n    def search(self, query: str, k: int = 5) -> List[SearchHit]:\n        \"\"\"Return the top-k most similar chunks to `query`, enriched with file metadata if available.\"\"\"\n        if not query.strip():\n            return []\n\n        # Embed the query (same singleton model reused)\n        q_vec = self.embedder.embed([query], show_progress=False)[0].astype(np.float32)\n\n        # Cosine sim == dot product because stored vectors were L2-normalized\n        scores = self._vectors @ q_vec                                     # (N,)\n\n        # Top-k, descending\n        k = min(k, len(scores))\n        top_idx = np.argpartition(-scores, kth=k - 1)[:k]\n        top_idx = top_idx[np.argsort(-scores[top_idx])]\n\n        hits: List[SearchHit] = []\n        for i in top_idx:\n            row = self._meta.iloc[int(i)]\n\n            # Enrich with file metadata if available\n            file_purpose = None\n            file_type = None\n\n            if self._file_metadata is not None:\n                file_meta = self._file_metadata[\n                    self._file_metadata['file_path'] == row[\"file_path\"]\n                ]\n                if not file_meta.empty:\n                    file_purpose = str(file_meta.iloc[0].get('purpose', ''))\n                    file_type = str(file_meta.iloc[0].get('file_type', ''))\n\n            hits.append(SearchHit(\n                score=float(scores[i]),\n                file_path=str(row[\"file_path\"]),\n                file_name=str(row[\"file_name\"]),\n                language=str(row.get(\"language\", \"\")),\n                start_line=int(row[\"start_line\"]),\n                end_line=int(row[\"end_line\"]),\n                text=str(row[\"text\"]),\n                size=int(row[\"size\"]),\n                file_purpose=file_purpose,\n                file_type=file_type,\n            ))\n        return hits\n\n    def search_as_df(self, query: str, k: int = 5) -> pd.DataFrame:\n        \"\"\"Same as `search()` but returns a pandas DataFrame.\"\"\"\n        hits = self.search(query, k)\n        return pd.DataFrame([h.__dict__ for h in hits])",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.pipeline.search.SemanticSearcher.__init__",
+          "type": "function",
+          "file": "context_builder/pipeline/search.py",
+          "start_line": 77,
+          "end_line": 97,
+          "source": "def __init__(\n        self,\n        embedder: Embedder,\n        store: ChunkStore,\n        metadata_store: Optional[FileMetadataStore] = None\n    ):\n        self.embedder = embedder\n        self.store = store\n        self.metadata_store = metadata_store\n\n        # Load metadata + embedding matrix eagerly (once per process)\n        self._meta, self._vectors = store.load()\n\n        # Load file metadata if available\n        self._file_metadata: Optional[pd.DataFrame] = None\n        if metadata_store:\n            try:\n                self._file_metadata = metadata_store.load()\n                print(f\"\u2705 Loaded metadata for {len(self._file_metadata)} files\")\n            except Exception as e:\n                print(f\"\u26a0\ufe0f  Could not load file metadata: {e}\")",
+          "parameters": [
+            "self",
+            "embedder: Embedder",
+            "store: ChunkStore",
+            "metadata_store: Optional[FileMetadataStore] = None"
+          ],
+          "calls": [
+            "store.load",
+            "metadata_store.load",
+            "print",
+            "len",
+            "print"
+          ],
+          "route": null
+        },
+        {
+          "name": "search",
+          "qualified_name": "context_builder.pipeline.search.SemanticSearcher.search",
+          "type": "function",
+          "file": "context_builder/pipeline/search.py",
+          "start_line": 99,
+          "end_line": 143,
+          "source": "def search(self, query: str, k: int = 5) -> List[SearchHit]:\n        \"\"\"Return the top-k most similar chunks to `query`, enriched with file metadata if available.\"\"\"\n        if not query.strip():\n            return []\n\n        # Embed the query (same singleton model reused)\n        q_vec = self.embedder.embed([query], show_progress=False)[0].astype(np.float32)\n\n        # Cosine sim == dot product because stored vectors were L2-normalized\n        scores = self._vectors @ q_vec                                     # (N,)\n\n        # Top-k, descending\n        k = min(k, len(scores))\n        top_idx = np.argpartition(-scores, kth=k - 1)[:k]\n        top_idx = top_idx[np.argsort(-scores[top_idx])]\n\n        hits: List[SearchHit] = []\n        for i in top_idx:\n            row = self._meta.iloc[int(i)]\n\n            # Enrich with file metadata if available\n            file_purpose = None\n            file_type = None\n\n            if self._file_metadata is not None:\n                file_meta = self._file_metadata[\n                    self._file_metadata['file_path'] == row[\"file_path\"]\n                ]\n                if not file_meta.empty:\n                    file_purpose = str(file_meta.iloc[0].get('purpose', ''))\n                    file_type = str(file_meta.iloc[0].get('file_type', ''))\n\n            hits.append(SearchHit(\n                score=float(scores[i]),\n                file_path=str(row[\"file_path\"]),\n                file_name=str(row[\"file_name\"]),\n                language=str(row.get(\"language\", \"\")),\n                start_line=int(row[\"start_line\"]),\n                end_line=int(row[\"end_line\"]),\n                text=str(row[\"text\"]),\n                size=int(row[\"size\"]),\n                file_purpose=file_purpose,\n                file_type=file_type,\n            ))\n        return hits",
+          "parameters": [
+            "self",
+            "query: str",
+            "k: int = 5"
+          ],
+          "calls": [
+            "query.strip",
+            "self.embedder.embed([query], show_progress=False)[0].astype",
+            "self.embedder.embed",
+            "min",
+            "len",
+            "np.argpartition",
+            "np.argsort",
+            "int",
+            "str",
+            "file_meta.iloc[0].get",
+            "str",
+            "file_meta.iloc[0].get",
+            "hits.append",
+            "SearchHit",
+            "float",
+            "str",
+            "str",
+            "str",
+            "row.get",
+            "int",
+            "int",
+            "str",
+            "int"
+          ],
+          "route": null
+        },
+        {
+          "name": "search_as_df",
+          "qualified_name": "context_builder.pipeline.search.SemanticSearcher.search_as_df",
+          "type": "function",
+          "file": "context_builder/pipeline/search.py",
+          "start_line": 145,
+          "end_line": 148,
+          "source": "def search_as_df(self, query: str, k: int = 5) -> pd.DataFrame:\n        \"\"\"Same as `search()` but returns a pandas DataFrame.\"\"\"\n        hits = self.search(query, k)\n        return pd.DataFrame([h.__dict__ for h in hits])",
+          "parameters": [
+            "self",
+            "query: str",
+            "k: int = 5"
+          ],
+          "calls": [
+            "self.search",
+            "pd.DataFrame"
+          ],
+          "route": null
+        },
+        {
+          "name": "print_hits",
+          "qualified_name": "context_builder.pipeline.search.print_hits",
+          "type": "function",
+          "file": "context_builder/pipeline/search.py",
+          "start_line": 155,
+          "end_line": 168,
+          "source": "def print_hits(hits: List[SearchHit], preview_chars: int = 300) -> None:\n    \"\"\"Pretty print search hits with optional metadata.\"\"\"\n    for h in hits:\n        print(\"\\n\" + \"=\" * 72)\n        print(f\"\ud83d\udcc4 {h.file_path}:{h.start_line}-{h.end_line}  ({h.language})   \"\n              f\"score={h.score:.4f}\")\n\n        # Show file metadata if available\n        if h.file_purpose or h.file_type:\n            print(f\"   \ud83d\udccb Type: {h.file_type or 'N/A'}\")\n            print(f\"   \ud83d\udcdd Purpose: {h.file_purpose or 'N/A'}\")\n\n        print(\"-\" * 72)\n        print(h.text[:preview_chars] + (\"...\" if len(h.text) > preview_chars else \"\"))",
+          "parameters": [
+            "hits: List[SearchHit]",
+            "preview_chars: int = 300"
+          ],
+          "calls": [
+            "print",
+            "print",
+            "print",
+            "print",
+            "print",
+            "print",
+            "len"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.analyzers.universal_analyzer",
+      "file": "context_builder/analyzers/universal_analyzer.py",
+      "imports": {
+        "tslp": "tree_sitter_language_pack",
+        "Optional": "typing.Optional",
+        "StaticAnalysisResult": "..core.static_metadata.StaticAnalysisResult",
+        "FunctionInfo": "..core.static_metadata.FunctionInfo",
+        "ClassInfo": "..core.static_metadata.ClassInfo",
+        "ImportInfo": "..core.static_metadata.ImportInfo"
+      },
+      "symbols": [
+        {
+          "name": "UniversalAnalyzer",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer",
+          "type": "class",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 9,
+          "end_line": 217,
+          "source": "class UniversalAnalyzer:\n    \"\"\"Extract metadata from any language using tree-sitter (minimal implementation).\"\"\"\n\n    def __init__(self):\n        self._parsers = {}  # Cache parsers\n\n    def analyze(self, code: str, file_path: str, language: str) -> StaticAnalysisResult:\n        \"\"\"\n        Analyze code and extract structural metadata.\n\n        Args:\n            code: Source code\n            file_path: Path to file\n            language: Programming language\n\n        Returns:\n            StaticAnalysisResult with extracted metadata\n        \"\"\"\n        result = StaticAnalysisResult(\n            file_path=file_path,\n            language=language,\n            total_lines=code.count('\\n') + 1\n        )\n\n        try:\n            # Get or create parser\n            if language not in self._parsers:\n                self._parsers[language] = tslp.get_parser(language)\n\n            parser = self._parsers[language]\n            tree = parser.parse(code)\n            root = tree.root_node()\n\n            # Extract based on language\n            if language == \"python\":\n                self._extract_python(root, code, result)\n            elif language in [\"javascript\", \"typescript\", \"tsx\", \"jsx\"]:\n                self._extract_javascript(root, code, result)\n            else:\n                # Fallback: basic metrics only\n                result.code_lines = self._count_code_lines(code)\n\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Error analyzing {file_path}: {e}\")\n\n        # Post-processing\n        result.code_lines = result.code_lines or self._count_code_lines(code)\n        result.is_test_file = self._is_test_file(file_path, result)\n\n        return result\n\n    def _extract_python(self, node, code: str, result: StaticAnalysisResult):\n        \"\"\"Extract Python functions, classes, imports.\"\"\"\n        if node.kind() == 'function_definition':\n            func = self._extract_python_function(node, code)\n            if func:\n                result.functions.append(func)\n\n        elif node.kind() == 'class_definition':\n            cls = self._extract_python_class(node, code)\n            if cls:\n                result.classes.append(cls)\n\n        elif node.kind() in ('import_statement', 'import_from_statement'):\n            imp = self._extract_python_import(node, code)\n            if imp:\n                result.imports.append(imp)\n\n        # Recurse\n        for i in range(node.child_count()):\n            self._extract_python(node.child(i), code, result)\n\n    def _extract_python_function(self, node, code: str) -> Optional[FunctionInfo]:\n        \"\"\"Extract Python function info.\"\"\"\n        name_node = node.child_by_field_name('name')\n        if not name_node:\n            return None\n\n        name = code[name_node.start_byte():name_node.end_byte()]\n\n        # Extract parameters (simplified)\n        params = []\n        params_node = node.child_by_field_name('parameters')\n        if params_node:\n            for i in range(params_node.named_child_count()):\n                param_node = params_node.named_child(i)\n                if param_node.kind() == 'identifier':\n                    params.append(code[param_node.start_byte():param_node.end_byte()])\n\n        return FunctionInfo(\n            name=name,\n            line_start=node.start_position().row + 1,\n            line_end=node.end_position().row + 1,\n            parameters=params\n        )\n\n    def _extract_python_class(self, node, code: str) -> Optional[ClassInfo]:\n        \"\"\"Extract Python class info.\"\"\"\n        name_node = node.child_by_field_name('name')\n        if not name_node:\n            return None\n\n        name = code[name_node.start_byte():name_node.end_byte()]\n\n        # Extract methods (simplified)\n        methods = []\n        body_node = node.child_by_field_name('body')\n        if body_node:\n            for i in range(body_node.child_count()):\n                child = body_node.child(i)\n                if child.kind() == 'function_definition':\n                    method_name_node = child.child_by_field_name('name')\n                    if method_name_node:\n                        methods.append(code[method_name_node.start_byte():method_name_node.end_byte()])\n\n        return ClassInfo(\n            name=name,\n            line_start=node.start_position().row + 1,\n            line_end=node.end_position().row + 1,\n            methods=methods\n        )\n\n    def _extract_python_import(self, node, code: str) -> Optional[ImportInfo]:\n        \"\"\"Extract Python import.\"\"\"\n        # Simplified: just get the module name\n        import_text = code[node.start_byte():node.end_byte()]\n        module = import_text.split()[1].split('.')[0]  # Very basic parsing\n\n        return ImportInfo(\n            module=module,\n            line=node.start_position().row + 1\n        )\n\n    def _extract_javascript(self, node, code: str, result: StaticAnalysisResult):\n        \"\"\"Extract JavaScript/TypeScript functions and classes.\"\"\"\n        if node.kind() in ('function_declaration', 'method_definition'):\n            func = self._extract_js_function(node, code)\n            if func:\n                result.functions.append(func)\n\n        elif node.kind() == 'class_declaration':\n            cls = self._extract_js_class(node, code)\n            if cls:\n                result.classes.append(cls)\n\n        elif node.kind() == 'import_statement':\n            imp = self._extract_js_import(node, code)\n            if imp:\n                result.imports.append(imp)\n\n        # Recurse\n        for i in range(node.child_count()):\n            self._extract_javascript(node.child(i), code, result)\n\n    def _extract_js_function(self, node, code: str) -> Optional[FunctionInfo]:\n        \"\"\"Extract JS/TS function info.\"\"\"\n        name_node = node.child_by_field_name('name')\n        if not name_node:\n            return None\n\n        name = code[name_node.start_byte():name_node.end_byte()]\n\n        return FunctionInfo(\n            name=name,\n            line_start=node.start_position().row + 1,\n            line_end=node.end_position().row + 1\n        )\n\n    def _extract_js_class(self, node, code: str) -> Optional[ClassInfo]:\n        \"\"\"Extract JS/TS class info.\"\"\"\n        name_node = node.child_by_field_name('name')\n        if not name_node:\n            return None\n\n        name = code[name_node.start_byte():name_node.end_byte()]\n\n        return ClassInfo(\n            name=name,\n            line_start=node.start_position().row + 1,\n            line_end=node.end_position().row + 1\n        )\n\n    def _extract_js_import(self, node, code: str) -> Optional[ImportInfo]:\n        \"\"\"Extract JS/TS import.\"\"\"\n        import_text = code[node.start_byte():node.end_byte()]\n        # Very basic parsing\n        module = import_text.split(\"'\")[1] if \"'\" in import_text else \"\"\n\n        return ImportInfo(\n            module=module,\n            line=node.start_position().row + 1\n        )\n\n    def _count_code_lines(self, code: str) -> int:\n        \"\"\"Count non-blank lines.\"\"\"\n        return sum(1 for line in code.split('\\n') if line.strip())\n\n    def _is_test_file(self, file_path: str, result: StaticAnalysisResult) -> bool:\n        \"\"\"Detect test files.\"\"\"\n        path_lower = file_path.lower()\n        if any(x in path_lower for x in ['test', 'spec', '__tests__']):\n            return True\n\n        # Check for test functions\n        for func in result.functions:\n            if func.name.startswith('test_') or func.name in ['test', 'it', 'describe']:\n                return True\n\n        return False",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer.__init__",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 12,
+          "end_line": 13,
+          "source": "def __init__(self):\n        self._parsers = {}  # Cache parsers",
+          "parameters": [
+            "self"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "analyze",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer.analyze",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 15,
+          "end_line": 58,
+          "source": "def analyze(self, code: str, file_path: str, language: str) -> StaticAnalysisResult:\n        \"\"\"\n        Analyze code and extract structural metadata.\n\n        Args:\n            code: Source code\n            file_path: Path to file\n            language: Programming language\n\n        Returns:\n            StaticAnalysisResult with extracted metadata\n        \"\"\"\n        result = StaticAnalysisResult(\n            file_path=file_path,\n            language=language,\n            total_lines=code.count('\\n') + 1\n        )\n\n        try:\n            # Get or create parser\n            if language not in self._parsers:\n                self._parsers[language] = tslp.get_parser(language)\n\n            parser = self._parsers[language]\n            tree = parser.parse(code)\n            root = tree.root_node()\n\n            # Extract based on language\n            if language == \"python\":\n                self._extract_python(root, code, result)\n            elif language in [\"javascript\", \"typescript\", \"tsx\", \"jsx\"]:\n                self._extract_javascript(root, code, result)\n            else:\n                # Fallback: basic metrics only\n                result.code_lines = self._count_code_lines(code)\n\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Error analyzing {file_path}: {e}\")\n\n        # Post-processing\n        result.code_lines = result.code_lines or self._count_code_lines(code)\n        result.is_test_file = self._is_test_file(file_path, result)\n\n        return result",
+          "parameters": [
+            "self",
+            "code: str",
+            "file_path: str",
+            "language: str"
+          ],
+          "calls": [
+            "StaticAnalysisResult",
+            "code.count",
+            "tslp.get_parser",
+            "parser.parse",
+            "tree.root_node",
+            "self._extract_python",
+            "self._extract_javascript",
+            "self._count_code_lines",
+            "print",
+            "self._count_code_lines",
+            "self._is_test_file"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_python",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._extract_python",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 60,
+          "end_line": 79,
+          "source": "def _extract_python(self, node, code: str, result: StaticAnalysisResult):\n        \"\"\"Extract Python functions, classes, imports.\"\"\"\n        if node.kind() == 'function_definition':\n            func = self._extract_python_function(node, code)\n            if func:\n                result.functions.append(func)\n\n        elif node.kind() == 'class_definition':\n            cls = self._extract_python_class(node, code)\n            if cls:\n                result.classes.append(cls)\n\n        elif node.kind() in ('import_statement', 'import_from_statement'):\n            imp = self._extract_python_import(node, code)\n            if imp:\n                result.imports.append(imp)\n\n        # Recurse\n        for i in range(node.child_count()):\n            self._extract_python(node.child(i), code, result)",
+          "parameters": [
+            "self",
+            "node",
+            "code: str",
+            "result: StaticAnalysisResult"
+          ],
+          "calls": [
+            "node.kind",
+            "self._extract_python_function",
+            "result.functions.append",
+            "node.kind",
+            "self._extract_python_class",
+            "result.classes.append",
+            "node.kind",
+            "self._extract_python_import",
+            "result.imports.append",
+            "range",
+            "node.child_count",
+            "self._extract_python",
+            "node.child"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_python_function",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._extract_python_function",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 81,
+          "end_line": 103,
+          "source": "def _extract_python_function(self, node, code: str) -> Optional[FunctionInfo]:\n        \"\"\"Extract Python function info.\"\"\"\n        name_node = node.child_by_field_name('name')\n        if not name_node:\n            return None\n\n        name = code[name_node.start_byte():name_node.end_byte()]\n\n        # Extract parameters (simplified)\n        params = []\n        params_node = node.child_by_field_name('parameters')\n        if params_node:\n            for i in range(params_node.named_child_count()):\n                param_node = params_node.named_child(i)\n                if param_node.kind() == 'identifier':\n                    params.append(code[param_node.start_byte():param_node.end_byte()])\n\n        return FunctionInfo(\n            name=name,\n            line_start=node.start_position().row + 1,\n            line_end=node.end_position().row + 1,\n            parameters=params\n        )",
+          "parameters": [
+            "self",
+            "node",
+            "code: str"
+          ],
+          "calls": [
+            "node.child_by_field_name",
+            "name_node.start_byte",
+            "name_node.end_byte",
+            "node.child_by_field_name",
+            "range",
+            "params_node.named_child_count",
+            "params_node.named_child",
+            "param_node.kind",
+            "params.append",
+            "param_node.start_byte",
+            "param_node.end_byte",
+            "FunctionInfo",
+            "node.start_position",
+            "node.end_position"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_python_class",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._extract_python_class",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 105,
+          "end_line": 129,
+          "source": "def _extract_python_class(self, node, code: str) -> Optional[ClassInfo]:\n        \"\"\"Extract Python class info.\"\"\"\n        name_node = node.child_by_field_name('name')\n        if not name_node:\n            return None\n\n        name = code[name_node.start_byte():name_node.end_byte()]\n\n        # Extract methods (simplified)\n        methods = []\n        body_node = node.child_by_field_name('body')\n        if body_node:\n            for i in range(body_node.child_count()):\n                child = body_node.child(i)\n                if child.kind() == 'function_definition':\n                    method_name_node = child.child_by_field_name('name')\n                    if method_name_node:\n                        methods.append(code[method_name_node.start_byte():method_name_node.end_byte()])\n\n        return ClassInfo(\n            name=name,\n            line_start=node.start_position().row + 1,\n            line_end=node.end_position().row + 1,\n            methods=methods\n        )",
+          "parameters": [
+            "self",
+            "node",
+            "code: str"
+          ],
+          "calls": [
+            "node.child_by_field_name",
+            "name_node.start_byte",
+            "name_node.end_byte",
+            "node.child_by_field_name",
+            "range",
+            "body_node.child_count",
+            "body_node.child",
+            "child.kind",
+            "child.child_by_field_name",
+            "methods.append",
+            "method_name_node.start_byte",
+            "method_name_node.end_byte",
+            "ClassInfo",
+            "node.start_position",
+            "node.end_position"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_python_import",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._extract_python_import",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 131,
+          "end_line": 140,
+          "source": "def _extract_python_import(self, node, code: str) -> Optional[ImportInfo]:\n        \"\"\"Extract Python import.\"\"\"\n        # Simplified: just get the module name\n        import_text = code[node.start_byte():node.end_byte()]\n        module = import_text.split()[1].split('.')[0]  # Very basic parsing\n\n        return ImportInfo(\n            module=module,\n            line=node.start_position().row + 1\n        )",
+          "parameters": [
+            "self",
+            "node",
+            "code: str"
+          ],
+          "calls": [
+            "node.start_byte",
+            "node.end_byte",
+            "import_text.split()[1].split",
+            "import_text.split",
+            "ImportInfo",
+            "node.start_position"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_javascript",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._extract_javascript",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 142,
+          "end_line": 161,
+          "source": "def _extract_javascript(self, node, code: str, result: StaticAnalysisResult):\n        \"\"\"Extract JavaScript/TypeScript functions and classes.\"\"\"\n        if node.kind() in ('function_declaration', 'method_definition'):\n            func = self._extract_js_function(node, code)\n            if func:\n                result.functions.append(func)\n\n        elif node.kind() == 'class_declaration':\n            cls = self._extract_js_class(node, code)\n            if cls:\n                result.classes.append(cls)\n\n        elif node.kind() == 'import_statement':\n            imp = self._extract_js_import(node, code)\n            if imp:\n                result.imports.append(imp)\n\n        # Recurse\n        for i in range(node.child_count()):\n            self._extract_javascript(node.child(i), code, result)",
+          "parameters": [
+            "self",
+            "node",
+            "code: str",
+            "result: StaticAnalysisResult"
+          ],
+          "calls": [
+            "node.kind",
+            "self._extract_js_function",
+            "result.functions.append",
+            "node.kind",
+            "self._extract_js_class",
+            "result.classes.append",
+            "node.kind",
+            "self._extract_js_import",
+            "result.imports.append",
+            "range",
+            "node.child_count",
+            "self._extract_javascript",
+            "node.child"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_js_function",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._extract_js_function",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 163,
+          "end_line": 175,
+          "source": "def _extract_js_function(self, node, code: str) -> Optional[FunctionInfo]:\n        \"\"\"Extract JS/TS function info.\"\"\"\n        name_node = node.child_by_field_name('name')\n        if not name_node:\n            return None\n\n        name = code[name_node.start_byte():name_node.end_byte()]\n\n        return FunctionInfo(\n            name=name,\n            line_start=node.start_position().row + 1,\n            line_end=node.end_position().row + 1\n        )",
+          "parameters": [
+            "self",
+            "node",
+            "code: str"
+          ],
+          "calls": [
+            "node.child_by_field_name",
+            "name_node.start_byte",
+            "name_node.end_byte",
+            "FunctionInfo",
+            "node.start_position",
+            "node.end_position"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_js_class",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._extract_js_class",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 177,
+          "end_line": 189,
+          "source": "def _extract_js_class(self, node, code: str) -> Optional[ClassInfo]:\n        \"\"\"Extract JS/TS class info.\"\"\"\n        name_node = node.child_by_field_name('name')\n        if not name_node:\n            return None\n\n        name = code[name_node.start_byte():name_node.end_byte()]\n\n        return ClassInfo(\n            name=name,\n            line_start=node.start_position().row + 1,\n            line_end=node.end_position().row + 1\n        )",
+          "parameters": [
+            "self",
+            "node",
+            "code: str"
+          ],
+          "calls": [
+            "node.child_by_field_name",
+            "name_node.start_byte",
+            "name_node.end_byte",
+            "ClassInfo",
+            "node.start_position",
+            "node.end_position"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_js_import",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._extract_js_import",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 191,
+          "end_line": 200,
+          "source": "def _extract_js_import(self, node, code: str) -> Optional[ImportInfo]:\n        \"\"\"Extract JS/TS import.\"\"\"\n        import_text = code[node.start_byte():node.end_byte()]\n        # Very basic parsing\n        module = import_text.split(\"'\")[1] if \"'\" in import_text else \"\"\n\n        return ImportInfo(\n            module=module,\n            line=node.start_position().row + 1\n        )",
+          "parameters": [
+            "self",
+            "node",
+            "code: str"
+          ],
+          "calls": [
+            "node.start_byte",
+            "node.end_byte",
+            "import_text.split",
+            "ImportInfo",
+            "node.start_position"
+          ],
+          "route": null
+        },
+        {
+          "name": "_count_code_lines",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._count_code_lines",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 202,
+          "end_line": 204,
+          "source": "def _count_code_lines(self, code: str) -> int:\n        \"\"\"Count non-blank lines.\"\"\"\n        return sum(1 for line in code.split('\\n') if line.strip())",
+          "parameters": [
+            "self",
+            "code: str"
+          ],
+          "calls": [
+            "sum",
+            "code.split",
+            "line.strip"
+          ],
+          "route": null
+        },
+        {
+          "name": "_is_test_file",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.UniversalAnalyzer._is_test_file",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 206,
+          "end_line": 217,
+          "source": "def _is_test_file(self, file_path: str, result: StaticAnalysisResult) -> bool:\n        \"\"\"Detect test files.\"\"\"\n        path_lower = file_path.lower()\n        if any(x in path_lower for x in ['test', 'spec', '__tests__']):\n            return True\n\n        # Check for test functions\n        for func in result.functions:\n            if func.name.startswith('test_') or func.name in ['test', 'it', 'describe']:\n                return True\n\n        return False",
+          "parameters": [
+            "self",
+            "file_path: str",
+            "result: StaticAnalysisResult"
+          ],
+          "calls": [
+            "file_path.lower",
+            "any",
+            "func.name.startswith"
+          ],
+          "route": null
+        },
+        {
+          "name": "analyze_file",
+          "qualified_name": "context_builder.analyzers.universal_analyzer.analyze_file",
+          "type": "function",
+          "file": "context_builder/analyzers/universal_analyzer.py",
+          "start_line": 224,
+          "end_line": 226,
+          "source": "def analyze_file(code: str, file_path: str, language: str) -> StaticAnalysisResult:\n    \"\"\"Analyze a file using the global analyzer instance.\"\"\"\n    return _analyzer.analyze(code, file_path, language)",
+          "parameters": [
+            "code: str",
+            "file_path: str",
+            "language: str"
+          ],
+          "calls": [
+            "_analyzer.analyze"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.analyzers.__init__",
+      "file": "context_builder/analyzers/__init__.py",
+      "imports": {
+        "analyze_file": ".universal_analyzer.analyze_file",
+        "UniversalAnalyzer": ".universal_analyzer.UniversalAnalyzer"
+      },
+      "symbols": []
+    },
+    {
+      "module": "context_builder.core.code_embedding",
+      "file": "context_builder/core/code_embedding.py",
+      "imports": {
+        "ABC": "abc.ABC",
+        "abstractmethod": "abc.abstractmethod",
+        "List": "typing.List",
+        "Optional": "typing.Optional",
+        "np": "numpy",
+        "SentenceTransformer": "sentence_transformers.SentenceTransformer"
+      },
+      "symbols": [
+        {
+          "name": "Embedder",
+          "qualified_name": "context_builder.core.code_embedding.Embedder",
+          "type": "class",
+          "file": "context_builder/core/code_embedding.py",
+          "start_line": 28,
+          "end_line": 38,
+          "source": "class Embedder(ABC):\n    \"\"\"Abstract base class for text embedders.\"\"\"\n\n    @abstractmethod\n    def embed(self, texts: List[str], show_progress: bool = True) -> np.ndarray:\n        \"\"\"Embed a list of texts. Returns array of shape (len(texts), dim).\"\"\"\n\n    @property\n    @abstractmethod\n    def dim(self) -> int:\n        \"\"\"Embedding vector dimension.\"\"\"",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "embed",
+          "qualified_name": "context_builder.core.code_embedding.Embedder.embed",
+          "type": "function",
+          "file": "context_builder/core/code_embedding.py",
+          "start_line": 32,
+          "end_line": 33,
+          "source": "def embed(self, texts: List[str], show_progress: bool = True) -> np.ndarray:\n        \"\"\"Embed a list of texts. Returns array of shape (len(texts), dim).\"\"\"",
+          "parameters": [
+            "self",
+            "texts: List[str]",
+            "show_progress: bool = True"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "dim",
+          "qualified_name": "context_builder.core.code_embedding.Embedder.dim",
+          "type": "function",
+          "file": "context_builder/core/code_embedding.py",
+          "start_line": 37,
+          "end_line": 38,
+          "source": "def dim(self) -> int:\n        \"\"\"Embedding vector dimension.\"\"\"",
+          "parameters": [
+            "self"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "SentenceTransformerEmbedder",
+          "qualified_name": "context_builder.core.code_embedding.SentenceTransformerEmbedder",
+          "type": "class",
+          "file": "context_builder/core/code_embedding.py",
+          "start_line": 45,
+          "end_line": 88,
+          "source": "class SentenceTransformerEmbedder(Embedder):\n    \"\"\"\n    SentenceTransformers-backed embedder.\n\n    The model is loaded on the FIRST call to `embed()` (lazy) and reused\n    for every subsequent call on the same instance.\n    \"\"\"\n\n    def __init__(\n        self,\n        model_name: str = \"sentence-transformers/all-MiniLM-L6-v2\",\n        batch_size: int = 128,\n        normalize: bool = True,\n    ):\n        self.model_name = model_name\n        self.batch_size = batch_size\n        self.normalize = normalize\n        self._model: Optional[SentenceTransformer] = None\n\n    # -- internal --------------------------------------------------------\n\n    def _get_model(self) -> SentenceTransformer:\n        \"\"\"Load the model once, reuse it forever after.\"\"\"\n        if self._model is None:\n            print(f\"\u23f3 Loading embedding model: {self.model_name}\")\n            self._model = SentenceTransformer(self.model_name)\n            print(\"\u2705 Model loaded\")\n        return self._model\n\n    # -- public API ------------------------------------------------------\n\n    def embed(self, texts: List[str], show_progress: bool = True) -> np.ndarray:\n        model = self._get_model()\n        return model.encode(\n            texts,\n            batch_size=self.batch_size,\n            show_progress_bar=show_progress,\n            convert_to_numpy=True,\n            normalize_embeddings=self.normalize,  # cosine sim == dot product when True\n        )\n\n    @property\n    def dim(self) -> int:\n        return self._get_model().get_sentence_embedding_dimension()",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.core.code_embedding.SentenceTransformerEmbedder.__init__",
+          "type": "function",
+          "file": "context_builder/core/code_embedding.py",
+          "start_line": 53,
+          "end_line": 62,
+          "source": "def __init__(\n        self,\n        model_name: str = \"sentence-transformers/all-MiniLM-L6-v2\",\n        batch_size: int = 128,\n        normalize: bool = True,\n    ):\n        self.model_name = model_name\n        self.batch_size = batch_size\n        self.normalize = normalize\n        self._model: Optional[SentenceTransformer] = None",
+          "parameters": [
+            "self",
+            "model_name: str = \"sentence-transformers/all-MiniLM-L6-v2\"",
+            "batch_size: int = 128",
+            "normalize: bool = True"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "_get_model",
+          "qualified_name": "context_builder.core.code_embedding.SentenceTransformerEmbedder._get_model",
+          "type": "function",
+          "file": "context_builder/core/code_embedding.py",
+          "start_line": 66,
+          "end_line": 72,
+          "source": "def _get_model(self) -> SentenceTransformer:\n        \"\"\"Load the model once, reuse it forever after.\"\"\"\n        if self._model is None:\n            print(f\"\u23f3 Loading embedding model: {self.model_name}\")\n            self._model = SentenceTransformer(self.model_name)\n            print(\"\u2705 Model loaded\")\n        return self._model",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "print",
+            "SentenceTransformer",
+            "print"
+          ],
+          "route": null
+        },
+        {
+          "name": "embed",
+          "qualified_name": "context_builder.core.code_embedding.SentenceTransformerEmbedder.embed",
+          "type": "function",
+          "file": "context_builder/core/code_embedding.py",
+          "start_line": 76,
+          "end_line": 84,
+          "source": "def embed(self, texts: List[str], show_progress: bool = True) -> np.ndarray:\n        model = self._get_model()\n        return model.encode(\n            texts,\n            batch_size=self.batch_size,\n            show_progress_bar=show_progress,\n            convert_to_numpy=True,\n            normalize_embeddings=self.normalize,  # cosine sim == dot product when True\n        )",
+          "parameters": [
+            "self",
+            "texts: List[str]",
+            "show_progress: bool = True"
+          ],
+          "calls": [
+            "self._get_model",
+            "model.encode"
+          ],
+          "route": null
+        },
+        {
+          "name": "dim",
+          "qualified_name": "context_builder.core.code_embedding.SentenceTransformerEmbedder.dim",
+          "type": "function",
+          "file": "context_builder/core/code_embedding.py",
+          "start_line": 87,
+          "end_line": 88,
+          "source": "def dim(self) -> int:\n        return self._get_model().get_sentence_embedding_dimension()",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "self._get_model().get_sentence_embedding_dimension",
+            "self._get_model"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.core.__init__",
+      "file": "context_builder/core/__init__.py",
+      "imports": {},
+      "symbols": []
+    },
+    {
+      "module": "context_builder.core.hybrid_metadata",
+      "file": "context_builder/core/hybrid_metadata.py",
+      "imports": {
+        "Optional": "typing.Optional",
+        "EnhancedFileMetadata": ".file_metadata.EnhancedFileMetadata",
+        "GemmaMetadataGenerator": ".slm_metadata.GemmaMetadataGenerator",
+        "analyze_file": "..analyzers.analyze_file",
+        "re": "re"
+      },
+      "symbols": [
+        {
+          "name": "HybridMetadataGenerator",
+          "qualified_name": "context_builder.core.hybrid_metadata.HybridMetadataGenerator",
+          "type": "class",
+          "file": "context_builder/core/hybrid_metadata.py",
+          "start_line": 8,
+          "end_line": 145,
+          "source": "class HybridMetadataGenerator:\n    \"\"\"\n    Two-phase metadata generator:\n    1. Static analysis (fast, deterministic)\n    2. LLM semantic analysis (contextual understanding)\n    \"\"\"\n\n    def __init__(self, llm_model: str = \"google/gemma-2b\"):\n        self.llm = GemmaMetadataGenerator(llm_model)\n\n    def generate(\n        self,\n        file_path: str,\n        full_content: str,\n        sample_content: str,\n        language: str\n    ) -> EnhancedFileMetadata:\n        \"\"\"\n        Generate complete metadata using hybrid approach.\n\n        Args:\n            file_path: Path to file\n            full_content: Complete file content (for static analysis)\n            sample_content: Sampled content (for LLM)\n            language: Programming language\n\n        Returns:\n            EnhancedFileMetadata with both static and semantic fields\n        \"\"\"\n        metadata = EnhancedFileMetadata(\n            file_path=file_path,\n            language=language\n        )\n\n        # Phase 1: Static Analysis (always runs, fast)\n        try:\n            static_result = analyze_file(full_content, file_path, language)\n            metadata.static_analysis = static_result\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Static analysis failed for {file_path}: {e}\")\n\n        # Phase 2: LLM Semantic Analysis\n        # Build context from static analysis + sample code\n        llm_context = self._build_llm_context(metadata.static_analysis, sample_content)\n\n        # Generate semantic understanding\n        semantic_result = self._run_llm_analysis(llm_context, file_path, language)\n\n        # Merge semantic results\n        metadata.purpose = semantic_result.get('purpose', '')\n        metadata.file_type = semantic_result.get('file_type', '')\n        metadata.design_patterns = semantic_result.get('design_patterns', [])\n        metadata.business_domain = semantic_result.get('business_domain', '')\n        metadata.key_responsibilities = semantic_result.get('key_responsibilities', [])\n        metadata.llm_raw_output = semantic_result.get('raw_output', '')\n\n        return metadata\n\n    def _build_llm_context(self, static, sample: str) -> str:\n        \"\"\"Build rich context for LLM using static analysis results.\"\"\"\n        if not static:\n            return f\"Code Sample:\\n{sample[:1500]}\"\n\n        context = static.to_context_summary()\n        context += f\"\\n\\nCODE SAMPLE (20% of file):\\n{sample[:1000]}\"\n        return context\n\n    def _run_llm_analysis(self, context: str, file_path: str, language: str) -> dict:\n        \"\"\"Run LLM to infer semantic information.\"\"\"\n        prompt = f\"\"\"{context}\n\nBased on the above static analysis and code sample, provide semantic understanding:\n\n1. PURPOSE (one sentence): What does this file do? Focus on the \"why\" not the \"what\".\n2. FILE_TYPE: Categorize (e.g., \"API endpoint\", \"service\", \"utility\", \"test\")\n3. DESIGN_PATTERNS: List 0-2 patterns (e.g., \"Singleton\", \"Factory\") or leave empty\n4. BUSINESS_DOMAIN: Business area (e.g., \"authentication\", \"payment\") or leave empty\n5. KEY_RESPONSIBILITIES (list 2-3): Main responsibilities, focus on business logic\n\nFormat:\nPURPOSE: ...\nFILE_TYPE: ...\nDESIGN_PATTERNS: pattern1, pattern2\nBUSINESS_DOMAIN: ...\nKEY_RESPONSIBILITIES:\n- responsibility 1\n- responsibility 2\n\nAnalysis:\"\"\"\n\n        # Generate with LLM\n        llm_output = self.llm._generate_text(prompt, max_new_tokens=300)\n\n        # Parse response\n        result = self._parse_llm_response(llm_output)\n        result['raw_output'] = llm_output\n\n        return result\n\n    def _parse_llm_response(self, output: str) -> dict:\n        \"\"\"Parse structured LLM output (simplified).\"\"\"\n        import re\n\n        result = {\n            'purpose': '',\n            'file_type': '',\n            'design_patterns': [],\n            'business_domain': '',\n            'key_responsibilities': []\n        }\n\n        # Extract single-line fields\n        for field in ['PURPOSE', 'FILE_TYPE', 'BUSINESS_DOMAIN']:\n            match = re.search(rf'{field}:\\s*(.+?)(?:\\n|$)', output, re.IGNORECASE)\n            if match:\n                result[field.lower()] = match.group(1).strip()\n\n        # Extract design patterns (comma-separated)\n        match = re.search(r'DESIGN_PATTERNS?:\\s*(.+?)(?:\\n|$)', output, re.IGNORECASE)\n        if match:\n            patterns = match.group(1).strip()\n            if patterns and patterns.lower() not in ['none', 'n/a', '']:\n                result['design_patterns'] = [p.strip() for p in patterns.split(',')]\n\n        # Extract list (responsibilities)\n        pattern = r'KEY_RESPONSIBILITIES:\\s*\\n((?:[-\u2022*]\\s*.+\\n?)+)'\n        match = re.search(pattern, output, re.IGNORECASE)\n        if match:\n            list_text = match.group(1)\n            items = []\n            for line in list_text.split('\\n'):\n                line = line.strip()\n                line = re.sub(r'^[-\u2022*]\\s*', '', line)\n                if line:\n                    items.append(line)\n            result['key_responsibilities'] = items[:5]\n\n        return result",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.core.hybrid_metadata.HybridMetadataGenerator.__init__",
+          "type": "function",
+          "file": "context_builder/core/hybrid_metadata.py",
+          "start_line": 15,
+          "end_line": 16,
+          "source": "def __init__(self, llm_model: str = \"google/gemma-2b\"):\n        self.llm = GemmaMetadataGenerator(llm_model)",
+          "parameters": [
+            "self",
+            "llm_model: str = \"google/gemma-2b\""
+          ],
+          "calls": [
+            "GemmaMetadataGenerator"
+          ],
+          "route": null
+        },
+        {
+          "name": "generate",
+          "qualified_name": "context_builder.core.hybrid_metadata.HybridMetadataGenerator.generate",
+          "type": "function",
+          "file": "context_builder/core/hybrid_metadata.py",
+          "start_line": 18,
+          "end_line": 64,
+          "source": "def generate(\n        self,\n        file_path: str,\n        full_content: str,\n        sample_content: str,\n        language: str\n    ) -> EnhancedFileMetadata:\n        \"\"\"\n        Generate complete metadata using hybrid approach.\n\n        Args:\n            file_path: Path to file\n            full_content: Complete file content (for static analysis)\n            sample_content: Sampled content (for LLM)\n            language: Programming language\n\n        Returns:\n            EnhancedFileMetadata with both static and semantic fields\n        \"\"\"\n        metadata = EnhancedFileMetadata(\n            file_path=file_path,\n            language=language\n        )\n\n        # Phase 1: Static Analysis (always runs, fast)\n        try:\n            static_result = analyze_file(full_content, file_path, language)\n            metadata.static_analysis = static_result\n        except Exception as e:\n            print(f\"\u26a0\ufe0f  Static analysis failed for {file_path}: {e}\")\n\n        # Phase 2: LLM Semantic Analysis\n        # Build context from static analysis + sample code\n        llm_context = self._build_llm_context(metadata.static_analysis, sample_content)\n\n        # Generate semantic understanding\n        semantic_result = self._run_llm_analysis(llm_context, file_path, language)\n\n        # Merge semantic results\n        metadata.purpose = semantic_result.get('purpose', '')\n        metadata.file_type = semantic_result.get('file_type', '')\n        metadata.design_patterns = semantic_result.get('design_patterns', [])\n        metadata.business_domain = semantic_result.get('business_domain', '')\n        metadata.key_responsibilities = semantic_result.get('key_responsibilities', [])\n        metadata.llm_raw_output = semantic_result.get('raw_output', '')\n\n        return metadata",
+          "parameters": [
+            "self",
+            "file_path: str",
+            "full_content: str",
+            "sample_content: str",
+            "language: str"
+          ],
+          "calls": [
+            "EnhancedFileMetadata",
+            "analyze_file",
+            "print",
+            "self._build_llm_context",
+            "self._run_llm_analysis",
+            "semantic_result.get",
+            "semantic_result.get",
+            "semantic_result.get",
+            "semantic_result.get",
+            "semantic_result.get",
+            "semantic_result.get"
+          ],
+          "route": null
+        },
+        {
+          "name": "_build_llm_context",
+          "qualified_name": "context_builder.core.hybrid_metadata.HybridMetadataGenerator._build_llm_context",
+          "type": "function",
+          "file": "context_builder/core/hybrid_metadata.py",
+          "start_line": 66,
+          "end_line": 73,
+          "source": "def _build_llm_context(self, static, sample: str) -> str:\n        \"\"\"Build rich context for LLM using static analysis results.\"\"\"\n        if not static:\n            return f\"Code Sample:\\n{sample[:1500]}\"\n\n        context = static.to_context_summary()\n        context += f\"\\n\\nCODE SAMPLE (20% of file):\\n{sample[:1000]}\"\n        return context",
+          "parameters": [
+            "self",
+            "static",
+            "sample: str"
+          ],
+          "calls": [
+            "static.to_context_summary"
+          ],
+          "route": null
+        },
+        {
+          "name": "_run_llm_analysis",
+          "qualified_name": "context_builder.core.hybrid_metadata.HybridMetadataGenerator._run_llm_analysis",
+          "type": "function",
+          "file": "context_builder/core/hybrid_metadata.py",
+          "start_line": 75,
+          "end_line": 105,
+          "source": "def _run_llm_analysis(self, context: str, file_path: str, language: str) -> dict:\n        \"\"\"Run LLM to infer semantic information.\"\"\"\n        prompt = f\"\"\"{context}\n\nBased on the above static analysis and code sample, provide semantic understanding:\n\n1. PURPOSE (one sentence): What does this file do? Focus on the \"why\" not the \"what\".\n2. FILE_TYPE: Categorize (e.g., \"API endpoint\", \"service\", \"utility\", \"test\")\n3. DESIGN_PATTERNS: List 0-2 patterns (e.g., \"Singleton\", \"Factory\") or leave empty\n4. BUSINESS_DOMAIN: Business area (e.g., \"authentication\", \"payment\") or leave empty\n5. KEY_RESPONSIBILITIES (list 2-3): Main responsibilities, focus on business logic\n\nFormat:\nPURPOSE: ...\nFILE_TYPE: ...\nDESIGN_PATTERNS: pattern1, pattern2\nBUSINESS_DOMAIN: ...\nKEY_RESPONSIBILITIES:\n- responsibility 1\n- responsibility 2\n\nAnalysis:\"\"\"\n\n        # Generate with LLM\n        llm_output = self.llm._generate_text(prompt, max_new_tokens=300)\n\n        # Parse response\n        result = self._parse_llm_response(llm_output)\n        result['raw_output'] = llm_output\n\n        return result",
+          "parameters": [
+            "self",
+            "context: str",
+            "file_path: str",
+            "language: str"
+          ],
+          "calls": [
+            "self.llm._generate_text",
+            "self._parse_llm_response"
+          ],
+          "route": null
+        },
+        {
+          "name": "_parse_llm_response",
+          "qualified_name": "context_builder.core.hybrid_metadata.HybridMetadataGenerator._parse_llm_response",
+          "type": "function",
+          "file": "context_builder/core/hybrid_metadata.py",
+          "start_line": 107,
+          "end_line": 145,
+          "source": "def _parse_llm_response(self, output: str) -> dict:\n        \"\"\"Parse structured LLM output (simplified).\"\"\"\n        import re\n\n        result = {\n            'purpose': '',\n            'file_type': '',\n            'design_patterns': [],\n            'business_domain': '',\n            'key_responsibilities': []\n        }\n\n        # Extract single-line fields\n        for field in ['PURPOSE', 'FILE_TYPE', 'BUSINESS_DOMAIN']:\n            match = re.search(rf'{field}:\\s*(.+?)(?:\\n|$)', output, re.IGNORECASE)\n            if match:\n                result[field.lower()] = match.group(1).strip()\n\n        # Extract design patterns (comma-separated)\n        match = re.search(r'DESIGN_PATTERNS?:\\s*(.+?)(?:\\n|$)', output, re.IGNORECASE)\n        if match:\n            patterns = match.group(1).strip()\n            if patterns and patterns.lower() not in ['none', 'n/a', '']:\n                result['design_patterns'] = [p.strip() for p in patterns.split(',')]\n\n        # Extract list (responsibilities)\n        pattern = r'KEY_RESPONSIBILITIES:\\s*\\n((?:[-\u2022*]\\s*.+\\n?)+)'\n        match = re.search(pattern, output, re.IGNORECASE)\n        if match:\n            list_text = match.group(1)\n            items = []\n            for line in list_text.split('\\n'):\n                line = line.strip()\n                line = re.sub(r'^[-\u2022*]\\s*', '', line)\n                if line:\n                    items.append(line)\n            result['key_responsibilities'] = items[:5]\n\n        return result",
+          "parameters": [
+            "self",
+            "output: str"
+          ],
+          "calls": [
+            "re.search",
+            "field.lower",
+            "match.group(1).strip",
+            "match.group",
+            "re.search",
+            "match.group(1).strip",
+            "match.group",
+            "patterns.lower",
+            "p.strip",
+            "patterns.split",
+            "re.search",
+            "match.group",
+            "list_text.split",
+            "line.strip",
+            "re.sub",
+            "items.append"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.core.file_walker",
+      "file": "context_builder/core/file_walker.py",
+      "imports": {
+        "os": "os",
+        "dataclass": "dataclasses.dataclass",
+        "Iterator": "typing.Iterator",
+        "Set": "typing.Set"
+      },
+      "symbols": [
+        {
+          "name": "DiscoveredFile",
+          "qualified_name": "context_builder.core.file_walker.DiscoveredFile",
+          "type": "class",
+          "file": "context_builder/core/file_walker.py",
+          "start_line": 39,
+          "end_line": 44,
+          "source": "class DiscoveredFile:\n    \"\"\"A file the walker found, with its language pre-resolved.\"\"\"\n    full_path: str\n    relative_path: str\n    file_name: str\n    language: str",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "FileWalker",
+          "qualified_name": "context_builder.core.file_walker.FileWalker",
+          "type": "class",
+          "file": "context_builder/core/file_walker.py",
+          "start_line": 47,
+          "end_line": 97,
+          "source": "class FileWalker:\n    \"\"\"\n    Recursively walk a directory and yield code files.\n\n    Attributes:\n        base_path:      root directory to walk.\n        ignore_dirs:    directory names to skip entirely.\n        ignore_files:   file names to skip.\n        lang_map:       extension \u2192 tree-sitter language.\n    \"\"\"\n\n    def __init__(\n        self,\n        base_path: str,\n        ignore_dirs: Set[str] = DEFAULT_IGNORE_DIRS,\n        ignore_files: Set[str] = DEFAULT_IGNORE_FILES,\n        lang_map: dict[str, str] = DEFAULT_LANG_MAP,\n    ):\n        self.base_path = base_path\n        self.ignore_dirs = ignore_dirs\n        self.ignore_files = ignore_files\n        self.lang_map = lang_map\n\n    @property\n    def allowed_extensions(self) -> Set[str]:\n        return set(self.lang_map.keys())\n\n    def walk(self) -> Iterator[DiscoveredFile]:\n        \"\"\"Yield each discovered code file as a `DiscoveredFile`.\"\"\"\n        for root, dirs, files in os.walk(self.base_path):\n            # Prune ignored directories in-place\n            dirs[:] = [d for d in dirs if d not in self.ignore_dirs]\n\n            for file in files:\n                if file in self.ignore_files:\n                    continue\n                ext = os.path.splitext(file)[1].lower()\n                if ext not in self.allowed_extensions:\n                    continue\n\n                full_path = os.path.join(root, file)\n                yield DiscoveredFile(\n                    full_path=full_path,\n                    relative_path=os.path.relpath(full_path, self.base_path),\n                    file_name=file,\n                    language=self.lang_map[ext],\n                )\n\n    def collect(self) -> list[DiscoveredFile]:\n        \"\"\"Return the discovered files as a list (materialised).\"\"\"\n        return list(self.walk())",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.core.file_walker.FileWalker.__init__",
+          "type": "function",
+          "file": "context_builder/core/file_walker.py",
+          "start_line": 58,
+          "end_line": 68,
+          "source": "def __init__(\n        self,\n        base_path: str,\n        ignore_dirs: Set[str] = DEFAULT_IGNORE_DIRS,\n        ignore_files: Set[str] = DEFAULT_IGNORE_FILES,\n        lang_map: dict[str, str] = DEFAULT_LANG_MAP,\n    ):\n        self.base_path = base_path\n        self.ignore_dirs = ignore_dirs\n        self.ignore_files = ignore_files\n        self.lang_map = lang_map",
+          "parameters": [
+            "self",
+            "base_path: str",
+            "ignore_dirs: Set[str] = DEFAULT_IGNORE_DIRS",
+            "ignore_files: Set[str] = DEFAULT_IGNORE_FILES",
+            "lang_map: dict[str, str] = DEFAULT_LANG_MAP"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "allowed_extensions",
+          "qualified_name": "context_builder.core.file_walker.FileWalker.allowed_extensions",
+          "type": "function",
+          "file": "context_builder/core/file_walker.py",
+          "start_line": 71,
+          "end_line": 72,
+          "source": "def allowed_extensions(self) -> Set[str]:\n        return set(self.lang_map.keys())",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "set",
+            "self.lang_map.keys"
+          ],
+          "route": null
+        },
+        {
+          "name": "walk",
+          "qualified_name": "context_builder.core.file_walker.FileWalker.walk",
+          "type": "function",
+          "file": "context_builder/core/file_walker.py",
+          "start_line": 74,
+          "end_line": 93,
+          "source": "def walk(self) -> Iterator[DiscoveredFile]:\n        \"\"\"Yield each discovered code file as a `DiscoveredFile`.\"\"\"\n        for root, dirs, files in os.walk(self.base_path):\n            # Prune ignored directories in-place\n            dirs[:] = [d for d in dirs if d not in self.ignore_dirs]\n\n            for file in files:\n                if file in self.ignore_files:\n                    continue\n                ext = os.path.splitext(file)[1].lower()\n                if ext not in self.allowed_extensions:\n                    continue\n\n                full_path = os.path.join(root, file)\n                yield DiscoveredFile(\n                    full_path=full_path,\n                    relative_path=os.path.relpath(full_path, self.base_path),\n                    file_name=file,\n                    language=self.lang_map[ext],\n                )",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "os.walk",
+            "os.path.splitext(file)[1].lower",
+            "os.path.splitext",
+            "os.path.join",
+            "DiscoveredFile",
+            "os.path.relpath"
+          ],
+          "route": null
+        },
+        {
+          "name": "collect",
+          "qualified_name": "context_builder.core.file_walker.FileWalker.collect",
+          "type": "function",
+          "file": "context_builder/core/file_walker.py",
+          "start_line": 95,
+          "end_line": 97,
+          "source": "def collect(self) -> list[DiscoveredFile]:\n        \"\"\"Return the discovered files as a list (materialised).\"\"\"\n        return list(self.walk())",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "list",
+            "self.walk"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.core.slm_metadata",
+      "file": "context_builder/core/slm_metadata.py",
+      "imports": {
+        "re": "re",
+        "List": "typing.List",
+        "Optional": "typing.Optional",
+        "AutoTokenizer": "transformers.AutoTokenizer",
+        "GemmaForCausalLM": "transformers.GemmaForCausalLM",
+        "torch": "torch",
+        "FileMetadata": ".file_metadata.FileMetadata",
+        "MetadataGenerator": ".file_metadata.MetadataGenerator"
+      },
+      "symbols": [
+        {
+          "name": "GemmaMetadataGenerator",
+          "qualified_name": "context_builder.core.slm_metadata.GemmaMetadataGenerator",
+          "type": "class",
+          "file": "context_builder/core/slm_metadata.py",
+          "start_line": 11,
+          "end_line": 183,
+          "source": "class GemmaMetadataGenerator(MetadataGenerator):\n    \"\"\"\n    Gemma-based metadata generator with singleton pattern.\n\n    The model is loaded once (class-level) and reused across all instances\n    to avoid expensive reloading for each file.\n    \"\"\"\n\n    # Class-level variables for singleton model\n    _model: Optional[GemmaForCausalLM] = None\n    _tokenizer: Optional[AutoTokenizer] = None\n    _model_name: Optional[str] = None\n\n    def __init__(self, model_name: str = \"google/gemma-2b\"):\n        \"\"\"\n        Initialize metadata generator.\n\n        Args:\n            model_name: HuggingFace model identifier\n        \"\"\"\n        self.model_name = model_name\n        self._ensure_model_loaded()\n\n    def _ensure_model_loaded(self):\n        \"\"\"Load model once at class level (singleton pattern).\"\"\"\n        if GemmaMetadataGenerator._model is None or GemmaMetadataGenerator._model_name != self.model_name:\n            print(f\"\u23f3 Loading SLM model: {self.model_name}...\")\n            GemmaMetadataGenerator._model = GemmaForCausalLM.from_pretrained(\n                self.model_name,\n                torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,\n                device_map=\"auto\" if torch.cuda.is_available() else None,\n            )\n            GemmaMetadataGenerator._tokenizer = AutoTokenizer.from_pretrained(self.model_name)\n            GemmaMetadataGenerator._model_name = self.model_name\n            print(\"\u2705 SLM model loaded and cached\")\n\n    def _generate_text(self, prompt: str, max_new_tokens: int = 400) -> str:\n        \"\"\"\n        Generate text using Gemma model.\n\n        Args:\n            prompt: Input prompt\n            max_new_tokens: Maximum tokens to generate\n\n        Returns:\n            Generated text (prompt removed)\n        \"\"\"\n        inputs = self._tokenizer(\n            prompt,\n            return_tensors=\"pt\",\n            truncation=True,\n            max_length=2048\n        )\n\n        # Move to same device as model\n        if torch.cuda.is_available():\n            inputs = {k: v.to(self._model.device) for k, v in inputs.items()}\n\n        with torch.no_grad():\n            outputs = self._model.generate(\n                **inputs,\n                max_new_tokens=max_new_tokens,\n                temperature=0.7,\n                do_sample=True,\n                pad_token_id=self._tokenizer.eos_token_id,\n            )\n\n        result = self._tokenizer.decode(outputs[0], skip_special_tokens=True)\n\n        # Remove the prompt from output\n        if result.startswith(prompt):\n            result = result[len(prompt):].strip()\n\n        return result\n\n    def generate(self, file_path: str, sample_content: str, language: str) -> FileMetadata:\n        \"\"\"\n        Generate metadata by analyzing file sample with Gemma.\n\n        Args:\n            file_path: Path to the file\n            sample_content: Sampled content (20% of file)\n            language: Programming language\n\n        Returns:\n            FileMetadata with analyzed information\n        \"\"\"\n        # Construct analysis prompt\n        prompt = f\"\"\"Analyze this {language} code file and provide a structured summary.\n\nFile: {file_path}\nLanguage: {language}\n\nCode Sample (20% of file):\n{sample_content[:1500]}\n\nProvide the following information:\n1. PURPOSE: One clear sentence describing what this file does\n2. TYPE: Category (e.g., \"API endpoint\", \"utility module\", \"React component\", \"configuration\", \"test file\")\n3. COMPONENTS: List 3-5 key functions, classes, or exports (one per line)\n4. DEPENDENCIES: List main imports or external libraries used (one per line)\n\nFormat your response exactly as shown above with these section headers.\n\nAnalysis:\"\"\"\n\n        # Generate analysis\n        analysis = self._generate_text(prompt, max_new_tokens=400)\n\n        # Parse the response\n        metadata = self._parse_analysis(\n            analysis,\n            file_path=file_path,\n            language=language\n        )\n\n        return metadata\n\n    def _parse_analysis(self, analysis: str, file_path: str, language: str) -> FileMetadata:\n        \"\"\"\n        Parse LLM output into structured metadata.\n\n        Args:\n            analysis: Raw LLM output\n            file_path: File path\n            language: Programming language\n\n        Returns:\n            Parsed FileMetadata\n        \"\"\"\n        # Extract sections using regex\n        purpose = self._extract_section(analysis, r\"PURPOSE:\\s*(.+?)(?:\\n|$)\", \"Unknown purpose\")\n        file_type = self._extract_section(analysis, r\"TYPE:\\s*(.+?)(?:\\n|$)\", \"Unknown type\")\n\n        # Extract lists\n        components = self._extract_list(analysis, r\"COMPONENTS?:\\s*\\n((?:[-\u2022*]\\s*.+\\n?)+)\")\n        dependencies = self._extract_list(analysis, r\"DEPENDENCIES:\\s*\\n((?:[-\u2022*]\\s*.+\\n?)+)\")\n\n        return FileMetadata(\n            file_path=file_path,\n            language=language,\n            purpose=purpose[:200],  # Limit length\n            file_type=file_type[:100],\n            key_components=components[:5],  # Max 5\n            dependencies=dependencies[:10],  # Max 10\n            full_description=analysis,\n            chunk_ids=[]  # Will be populated later in the pipeline\n        )\n\n    def _extract_section(self, text: str, pattern: str, default: str) -> str:\n        \"\"\"Extract a single-line section using regex.\"\"\"\n        match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)\n        if match:\n            return match.group(1).strip()\n        return default\n\n    def _extract_list(self, text: str, pattern: str) -> List[str]:\n        \"\"\"Extract a bulleted list section.\"\"\"\n        match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)\n        if not match:\n            return []\n\n        list_text = match.group(1)\n        # Split by lines and clean up\n        items = []\n        for line in list_text.split('\\n'):\n            line = line.strip()\n            # Remove bullet points\n            line = re.sub(r'^[-\u2022*]\\s*', '', line)\n            if line:\n                items.append(line)\n\n        return items[:10]  # Max 10 items",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.core.slm_metadata.GemmaMetadataGenerator.__init__",
+          "type": "function",
+          "file": "context_builder/core/slm_metadata.py",
+          "start_line": 24,
+          "end_line": 32,
+          "source": "def __init__(self, model_name: str = \"google/gemma-2b\"):\n        \"\"\"\n        Initialize metadata generator.\n\n        Args:\n            model_name: HuggingFace model identifier\n        \"\"\"\n        self.model_name = model_name\n        self._ensure_model_loaded()",
+          "parameters": [
+            "self",
+            "model_name: str = \"google/gemma-2b\""
+          ],
+          "calls": [
+            "self._ensure_model_loaded"
+          ],
+          "route": null
+        },
+        {
+          "name": "_ensure_model_loaded",
+          "qualified_name": "context_builder.core.slm_metadata.GemmaMetadataGenerator._ensure_model_loaded",
+          "type": "function",
+          "file": "context_builder/core/slm_metadata.py",
+          "start_line": 34,
+          "end_line": 45,
+          "source": "def _ensure_model_loaded(self):\n        \"\"\"Load model once at class level (singleton pattern).\"\"\"\n        if GemmaMetadataGenerator._model is None or GemmaMetadataGenerator._model_name != self.model_name:\n            print(f\"\u23f3 Loading SLM model: {self.model_name}...\")\n            GemmaMetadataGenerator._model = GemmaForCausalLM.from_pretrained(\n                self.model_name,\n                torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,\n                device_map=\"auto\" if torch.cuda.is_available() else None,\n            )\n            GemmaMetadataGenerator._tokenizer = AutoTokenizer.from_pretrained(self.model_name)\n            GemmaMetadataGenerator._model_name = self.model_name\n            print(\"\u2705 SLM model loaded and cached\")",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "print",
+            "GemmaForCausalLM.from_pretrained",
+            "torch.cuda.is_available",
+            "torch.cuda.is_available",
+            "AutoTokenizer.from_pretrained",
+            "print"
+          ],
+          "route": null
+        },
+        {
+          "name": "_generate_text",
+          "qualified_name": "context_builder.core.slm_metadata.GemmaMetadataGenerator._generate_text",
+          "type": "function",
+          "file": "context_builder/core/slm_metadata.py",
+          "start_line": 47,
+          "end_line": 84,
+          "source": "def _generate_text(self, prompt: str, max_new_tokens: int = 400) -> str:\n        \"\"\"\n        Generate text using Gemma model.\n\n        Args:\n            prompt: Input prompt\n            max_new_tokens: Maximum tokens to generate\n\n        Returns:\n            Generated text (prompt removed)\n        \"\"\"\n        inputs = self._tokenizer(\n            prompt,\n            return_tensors=\"pt\",\n            truncation=True,\n            max_length=2048\n        )\n\n        # Move to same device as model\n        if torch.cuda.is_available():\n            inputs = {k: v.to(self._model.device) for k, v in inputs.items()}\n\n        with torch.no_grad():\n            outputs = self._model.generate(\n                **inputs,\n                max_new_tokens=max_new_tokens,\n                temperature=0.7,\n                do_sample=True,\n                pad_token_id=self._tokenizer.eos_token_id,\n            )\n\n        result = self._tokenizer.decode(outputs[0], skip_special_tokens=True)\n\n        # Remove the prompt from output\n        if result.startswith(prompt):\n            result = result[len(prompt):].strip()\n\n        return result",
+          "parameters": [
+            "self",
+            "prompt: str",
+            "max_new_tokens: int = 400"
+          ],
+          "calls": [
+            "self._tokenizer",
+            "torch.cuda.is_available",
+            "v.to",
+            "inputs.items",
+            "torch.no_grad",
+            "self._model.generate",
+            "self._tokenizer.decode",
+            "result.startswith",
+            "result[len(prompt):].strip",
+            "len"
+          ],
+          "route": null
+        },
+        {
+          "name": "generate",
+          "qualified_name": "context_builder.core.slm_metadata.GemmaMetadataGenerator.generate",
+          "type": "function",
+          "file": "context_builder/core/slm_metadata.py",
+          "start_line": 86,
+          "end_line": 127,
+          "source": "def generate(self, file_path: str, sample_content: str, language: str) -> FileMetadata:\n        \"\"\"\n        Generate metadata by analyzing file sample with Gemma.\n\n        Args:\n            file_path: Path to the file\n            sample_content: Sampled content (20% of file)\n            language: Programming language\n\n        Returns:\n            FileMetadata with analyzed information\n        \"\"\"\n        # Construct analysis prompt\n        prompt = f\"\"\"Analyze this {language} code file and provide a structured summary.\n\nFile: {file_path}\nLanguage: {language}\n\nCode Sample (20% of file):\n{sample_content[:1500]}\n\nProvide the following information:\n1. PURPOSE: One clear sentence describing what this file does\n2. TYPE: Category (e.g., \"API endpoint\", \"utility module\", \"React component\", \"configuration\", \"test file\")\n3. COMPONENTS: List 3-5 key functions, classes, or exports (one per line)\n4. DEPENDENCIES: List main imports or external libraries used (one per line)\n\nFormat your response exactly as shown above with these section headers.\n\nAnalysis:\"\"\"\n\n        # Generate analysis\n        analysis = self._generate_text(prompt, max_new_tokens=400)\n\n        # Parse the response\n        metadata = self._parse_analysis(\n            analysis,\n            file_path=file_path,\n            language=language\n        )\n\n        return metadata",
+          "parameters": [
+            "self",
+            "file_path: str",
+            "sample_content: str",
+            "language: str"
+          ],
+          "calls": [
+            "self._generate_text",
+            "self._parse_analysis"
+          ],
+          "route": null
+        },
+        {
+          "name": "_parse_analysis",
+          "qualified_name": "context_builder.core.slm_metadata.GemmaMetadataGenerator._parse_analysis",
+          "type": "function",
+          "file": "context_builder/core/slm_metadata.py",
+          "start_line": 129,
+          "end_line": 158,
+          "source": "def _parse_analysis(self, analysis: str, file_path: str, language: str) -> FileMetadata:\n        \"\"\"\n        Parse LLM output into structured metadata.\n\n        Args:\n            analysis: Raw LLM output\n            file_path: File path\n            language: Programming language\n\n        Returns:\n            Parsed FileMetadata\n        \"\"\"\n        # Extract sections using regex\n        purpose = self._extract_section(analysis, r\"PURPOSE:\\s*(.+?)(?:\\n|$)\", \"Unknown purpose\")\n        file_type = self._extract_section(analysis, r\"TYPE:\\s*(.+?)(?:\\n|$)\", \"Unknown type\")\n\n        # Extract lists\n        components = self._extract_list(analysis, r\"COMPONENTS?:\\s*\\n((?:[-\u2022*]\\s*.+\\n?)+)\")\n        dependencies = self._extract_list(analysis, r\"DEPENDENCIES:\\s*\\n((?:[-\u2022*]\\s*.+\\n?)+)\")\n\n        return FileMetadata(\n            file_path=file_path,\n            language=language,\n            purpose=purpose[:200],  # Limit length\n            file_type=file_type[:100],\n            key_components=components[:5],  # Max 5\n            dependencies=dependencies[:10],  # Max 10\n            full_description=analysis,\n            chunk_ids=[]  # Will be populated later in the pipeline\n        )",
+          "parameters": [
+            "self",
+            "analysis: str",
+            "file_path: str",
+            "language: str"
+          ],
+          "calls": [
+            "self._extract_section",
+            "self._extract_section",
+            "self._extract_list",
+            "self._extract_list",
+            "FileMetadata"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_section",
+          "qualified_name": "context_builder.core.slm_metadata.GemmaMetadataGenerator._extract_section",
+          "type": "function",
+          "file": "context_builder/core/slm_metadata.py",
+          "start_line": 160,
+          "end_line": 165,
+          "source": "def _extract_section(self, text: str, pattern: str, default: str) -> str:\n        \"\"\"Extract a single-line section using regex.\"\"\"\n        match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)\n        if match:\n            return match.group(1).strip()\n        return default",
+          "parameters": [
+            "self",
+            "text: str",
+            "pattern: str",
+            "default: str"
+          ],
+          "calls": [
+            "re.search",
+            "match.group(1).strip",
+            "match.group"
+          ],
+          "route": null
+        },
+        {
+          "name": "_extract_list",
+          "qualified_name": "context_builder.core.slm_metadata.GemmaMetadataGenerator._extract_list",
+          "type": "function",
+          "file": "context_builder/core/slm_metadata.py",
+          "start_line": 167,
+          "end_line": 183,
+          "source": "def _extract_list(self, text: str, pattern: str) -> List[str]:\n        \"\"\"Extract a bulleted list section.\"\"\"\n        match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)\n        if not match:\n            return []\n\n        list_text = match.group(1)\n        # Split by lines and clean up\n        items = []\n        for line in list_text.split('\\n'):\n            line = line.strip()\n            # Remove bullet points\n            line = re.sub(r'^[-\u2022*]\\s*', '', line)\n            if line:\n                items.append(line)\n\n        return items[:10]  # Max 10 items",
+          "parameters": [
+            "self",
+            "text: str",
+            "pattern: str"
+          ],
+          "calls": [
+            "re.search",
+            "match.group",
+            "list_text.split",
+            "line.strip",
+            "re.sub",
+            "items.append"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.core.code_splitter",
+      "file": "context_builder/core/code_splitter.py",
+      "imports": {
+        "ABC": "abc.ABC",
+        "abstractmethod": "abc.abstractmethod",
+        "dataclass": "dataclasses.dataclass",
+        "List": "typing.List",
+        "Dict": "typing.Dict",
+        "Any": "typing.Any",
+        "tree_sitter_language_pack": "tree_sitter_language_pack"
+      },
+      "symbols": [
+        {
+          "name": "Chunk",
+          "qualified_name": "context_builder.core.code_splitter.Chunk",
+          "type": "class",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 27,
+          "end_line": 40,
+          "source": "class Chunk:\n    \"\"\"\n    A single code chunk with line-range metadata.\n\n    Attributes:\n        start: 0-indexed start line (inclusive).\n        end:   0-indexed end line (exclusive) \u2192 `lines[start:end]` == the chunk.\n        size:  Character count of the chunk text.\n        text:  The raw chunk text.\n    \"\"\"\n    start: int\n    end: int\n    size: int\n    text: str",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "Splitter",
+          "qualified_name": "context_builder.core.code_splitter.Splitter",
+          "type": "class",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 47,
+          "end_line": 52,
+          "source": "class Splitter(ABC):\n    \"\"\"Abstract base class for any code splitter.\"\"\"\n\n    @abstractmethod\n    def split(self, code: str, language: str = \"python\") -> List[Chunk]:\n        \"\"\"Split a source code string into a list of Chunk objects.\"\"\"",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "split",
+          "qualified_name": "context_builder.core.code_splitter.Splitter.split",
+          "type": "function",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 51,
+          "end_line": 52,
+          "source": "def split(self, code: str, language: str = \"python\") -> List[Chunk]:\n        \"\"\"Split a source code string into a list of Chunk objects.\"\"\"",
+          "parameters": [
+            "self",
+            "code: str",
+            "language: str = \"python\""
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "CodeChunker",
+          "qualified_name": "context_builder.core.code_splitter.CodeChunker",
+          "type": "class",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 59,
+          "end_line": 182,
+          "source": "class CodeChunker(Splitter):\n    \"\"\"\n    AST-aware code splitter powered by tree-sitter 0.26.\n\n    This replaces llama-index's CodeSplitter to be compatible with\n    tree-sitter >= 0.26 where the API uses methods instead of properties\n    (e.g., node.child_count(), node.start_byte(), tree.root_node()).\n\n    Reasonable defaults are baked in; override via the constructor if needed.\n    \"\"\"\n\n    def __init__(\n        self,\n        max_chars: int = 2000,\n        chunk_lines: int = 100,\n        chunk_lines_overlap: int = 2,\n    ):\n        self.max_chars = max_chars\n        self.chunk_lines = chunk_lines\n        self.chunk_lines_overlap = chunk_lines_overlap\n        self._parser_cache: Dict[str, Any] = {}\n\n    def _get_parser(self, language: str):\n        \"\"\"Get or create a cached tree-sitter parser for the given language.\"\"\"\n        if language not in self._parser_cache:\n            self._parser_cache[language] = tree_sitter_language_pack.get_parser(language)\n        return self._parser_cache[language]\n\n    def _get_children(self, node) -> List:\n        \"\"\"Get all children of a node (tree-sitter 0.26 API).\"\"\"\n        count = node.child_count()\n        return [node.child(i) for i in range(count)]\n\n    def _chunk_node(self, node, text_bytes: bytes, last_end: int = 0) -> List[str]:\n        \"\"\"\n        Recursively chunk a node into smaller pieces based on character limits.\n\n        Replicates llama-index's CodeSplitter._chunk_node logic but uses\n        tree-sitter 0.26 API (methods instead of properties).\n        \"\"\"\n        new_chunks: List[str] = []\n        current_chunk = \"\"\n\n        children = self._get_children(node)\n\n        for child in children:\n            child_start = child.start_byte()\n            child_end = child.end_byte()\n            child_text = text_bytes[child_start:child_end].decode(\"utf-8\")\n            child_size = len(child_text)\n\n            if child_size > self.max_chars:\n                # Child is too big, recursively chunk it\n                if current_chunk:\n                    new_chunks.append(current_chunk)\n                current_chunk = \"\"\n                new_chunks.extend(self._chunk_node(child, text_bytes, last_end))\n            else:\n                # Calculate what adding this child would do to current chunk\n                new_chunk_text = current_chunk + text_bytes[last_end:child_end].decode(\"utf-8\")\n                new_chunk_size = len(new_chunk_text)\n\n                if new_chunk_size > self.max_chars:\n                    # Would make current chunk too big, start a new one\n                    if current_chunk:\n                        new_chunks.append(current_chunk)\n                    current_chunk = text_bytes[last_end:child_end].decode(\"utf-8\")\n                else:\n                    current_chunk += text_bytes[last_end:child_end].decode(\"utf-8\")\n\n            last_end = child_end\n\n        if current_chunk:\n            new_chunks.append(current_chunk)\n\n        return new_chunks\n\n    def split(self, code: str, language: str = \"python\") -> List[Chunk]:\n        \"\"\"Split source code into AST-aware chunks.\"\"\"\n        parser = self._get_parser(language)\n        tree = parser.parse(code)\n        root = tree.root_node()\n\n        # Check for parse errors\n        children = self._get_children(root)\n        if children and children[0].is_error():\n            raise ValueError(f\"Could not parse code with language {language}.\")\n\n        # Chunk the AST\n        text_bytes = code.encode(\"utf-8\")\n        raw_chunks: List[str] = [\n            chunk.strip()\n            for chunk in self._chunk_node(root, text_bytes)\n        ]\n\n        # Build Chunk objects with line-range metadata\n        chunks: List[Chunk] = []\n        search_from = 0\n\n        for raw in raw_chunks:\n            if not raw:\n                continue\n\n            idx = code.find(raw, search_from)\n            if idx == -1:\n                # Fallback: match by first non-empty line\n                first_line = next((ln for ln in raw.splitlines() if ln.strip()), \"\")\n                idx = code.find(first_line, search_from) if first_line else -1\n\n            if idx == -1:\n                start_line, end_line = -1, -1\n            else:\n                start_line = code.count(\"\\n\", 0, idx)\n                end_line = start_line + raw.count(\"\\n\") + (0 if raw.endswith(\"\\n\") else 1)\n                search_from = idx + len(raw)\n\n            chunks.append(Chunk(\n                start=start_line,\n                end=end_line,\n                size=len(raw),\n                text=raw,\n            ))\n\n        return chunks",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.core.code_splitter.CodeChunker.__init__",
+          "type": "function",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 70,
+          "end_line": 79,
+          "source": "def __init__(\n        self,\n        max_chars: int = 2000,\n        chunk_lines: int = 100,\n        chunk_lines_overlap: int = 2,\n    ):\n        self.max_chars = max_chars\n        self.chunk_lines = chunk_lines\n        self.chunk_lines_overlap = chunk_lines_overlap\n        self._parser_cache: Dict[str, Any] = {}",
+          "parameters": [
+            "self",
+            "max_chars: int = 2000",
+            "chunk_lines: int = 100",
+            "chunk_lines_overlap: int = 2"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "_get_parser",
+          "qualified_name": "context_builder.core.code_splitter.CodeChunker._get_parser",
+          "type": "function",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 81,
+          "end_line": 85,
+          "source": "def _get_parser(self, language: str):\n        \"\"\"Get or create a cached tree-sitter parser for the given language.\"\"\"\n        if language not in self._parser_cache:\n            self._parser_cache[language] = tree_sitter_language_pack.get_parser(language)\n        return self._parser_cache[language]",
+          "parameters": [
+            "self",
+            "language: str"
+          ],
+          "calls": [
+            "tree_sitter_language_pack.get_parser"
+          ],
+          "route": null
+        },
+        {
+          "name": "_get_children",
+          "qualified_name": "context_builder.core.code_splitter.CodeChunker._get_children",
+          "type": "function",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 87,
+          "end_line": 90,
+          "source": "def _get_children(self, node) -> List:\n        \"\"\"Get all children of a node (tree-sitter 0.26 API).\"\"\"\n        count = node.child_count()\n        return [node.child(i) for i in range(count)]",
+          "parameters": [
+            "self",
+            "node"
+          ],
+          "calls": [
+            "node.child_count",
+            "node.child",
+            "range"
+          ],
+          "route": null
+        },
+        {
+          "name": "_chunk_node",
+          "qualified_name": "context_builder.core.code_splitter.CodeChunker._chunk_node",
+          "type": "function",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 92,
+          "end_line": 134,
+          "source": "def _chunk_node(self, node, text_bytes: bytes, last_end: int = 0) -> List[str]:\n        \"\"\"\n        Recursively chunk a node into smaller pieces based on character limits.\n\n        Replicates llama-index's CodeSplitter._chunk_node logic but uses\n        tree-sitter 0.26 API (methods instead of properties).\n        \"\"\"\n        new_chunks: List[str] = []\n        current_chunk = \"\"\n\n        children = self._get_children(node)\n\n        for child in children:\n            child_start = child.start_byte()\n            child_end = child.end_byte()\n            child_text = text_bytes[child_start:child_end].decode(\"utf-8\")\n            child_size = len(child_text)\n\n            if child_size > self.max_chars:\n                # Child is too big, recursively chunk it\n                if current_chunk:\n                    new_chunks.append(current_chunk)\n                current_chunk = \"\"\n                new_chunks.extend(self._chunk_node(child, text_bytes, last_end))\n            else:\n                # Calculate what adding this child would do to current chunk\n                new_chunk_text = current_chunk + text_bytes[last_end:child_end].decode(\"utf-8\")\n                new_chunk_size = len(new_chunk_text)\n\n                if new_chunk_size > self.max_chars:\n                    # Would make current chunk too big, start a new one\n                    if current_chunk:\n                        new_chunks.append(current_chunk)\n                    current_chunk = text_bytes[last_end:child_end].decode(\"utf-8\")\n                else:\n                    current_chunk += text_bytes[last_end:child_end].decode(\"utf-8\")\n\n            last_end = child_end\n\n        if current_chunk:\n            new_chunks.append(current_chunk)\n\n        return new_chunks",
+          "parameters": [
+            "self",
+            "node",
+            "text_bytes: bytes",
+            "last_end: int = 0"
+          ],
+          "calls": [
+            "self._get_children",
+            "child.start_byte",
+            "child.end_byte",
+            "text_bytes[child_start:child_end].decode",
+            "len",
+            "new_chunks.append",
+            "new_chunks.extend",
+            "self._chunk_node",
+            "text_bytes[last_end:child_end].decode",
+            "len",
+            "new_chunks.append",
+            "text_bytes[last_end:child_end].decode",
+            "text_bytes[last_end:child_end].decode",
+            "new_chunks.append"
+          ],
+          "route": null
+        },
+        {
+          "name": "split",
+          "qualified_name": "context_builder.core.code_splitter.CodeChunker.split",
+          "type": "function",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 136,
+          "end_line": 182,
+          "source": "def split(self, code: str, language: str = \"python\") -> List[Chunk]:\n        \"\"\"Split source code into AST-aware chunks.\"\"\"\n        parser = self._get_parser(language)\n        tree = parser.parse(code)\n        root = tree.root_node()\n\n        # Check for parse errors\n        children = self._get_children(root)\n        if children and children[0].is_error():\n            raise ValueError(f\"Could not parse code with language {language}.\")\n\n        # Chunk the AST\n        text_bytes = code.encode(\"utf-8\")\n        raw_chunks: List[str] = [\n            chunk.strip()\n            for chunk in self._chunk_node(root, text_bytes)\n        ]\n\n        # Build Chunk objects with line-range metadata\n        chunks: List[Chunk] = []\n        search_from = 0\n\n        for raw in raw_chunks:\n            if not raw:\n                continue\n\n            idx = code.find(raw, search_from)\n            if idx == -1:\n                # Fallback: match by first non-empty line\n                first_line = next((ln for ln in raw.splitlines() if ln.strip()), \"\")\n                idx = code.find(first_line, search_from) if first_line else -1\n\n            if idx == -1:\n                start_line, end_line = -1, -1\n            else:\n                start_line = code.count(\"\\n\", 0, idx)\n                end_line = start_line + raw.count(\"\\n\") + (0 if raw.endswith(\"\\n\") else 1)\n                search_from = idx + len(raw)\n\n            chunks.append(Chunk(\n                start=start_line,\n                end=end_line,\n                size=len(raw),\n                text=raw,\n            ))\n\n        return chunks",
+          "parameters": [
+            "self",
+            "code: str",
+            "language: str = \"python\""
+          ],
+          "calls": [
+            "self._get_parser",
+            "parser.parse",
+            "tree.root_node",
+            "self._get_children",
+            "children[0].is_error",
+            "ValueError",
+            "code.encode",
+            "chunk.strip",
+            "self._chunk_node",
+            "code.find",
+            "next",
+            "raw.splitlines",
+            "ln.strip",
+            "code.find",
+            "code.count",
+            "raw.count",
+            "raw.endswith",
+            "len",
+            "chunks.append",
+            "Chunk",
+            "len"
+          ],
+          "route": null
+        },
+        {
+          "name": "split_by_character",
+          "qualified_name": "context_builder.core.code_splitter.split_by_character",
+          "type": "function",
+          "file": "context_builder/core/code_splitter.py",
+          "start_line": 191,
+          "end_line": 193,
+          "source": "def split_by_character(code: str, language: str = \"python\") -> List[Chunk]:\n    \"\"\"Legacy functional API \u2014 delegates to the default `CodeChunker` instance.\"\"\"\n    return _default_chunker.split(code, language)",
+          "parameters": [
+            "code: str",
+            "language: str = \"python\""
+          ],
+          "calls": [
+            "_default_chunker.split"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.core.file_sampler",
+      "file": "context_builder/core/file_sampler.py",
+      "imports": {
+        "random": "random",
+        "List": "typing.List"
+      },
+      "symbols": [
+        {
+          "name": "FileSampler",
+          "qualified_name": "context_builder.core.file_sampler.FileSampler",
+          "type": "class",
+          "file": "context_builder/core/file_sampler.py",
+          "start_line": 6,
+          "end_line": 83,
+          "source": "class FileSampler:\n    \"\"\"Extracts strategic sample from file content.\"\"\"\n\n    @staticmethod\n    def sample_file(content: str, ratio: float = 0.2) -> str:\n        \"\"\"\n        Extract strategic sample from file content.\n\n        Strategy:\n        - 40% from start (imports, declarations, top-level structure)\n        - 30% from middle (random sampling for representative logic)\n        - 30% from end (main logic, exports, entry points)\n\n        Args:\n            content: Full file content as string\n            ratio: Proportion of file to sample (default 0.2 = 20%)\n\n        Returns:\n            Formatted sample with section markers\n        \"\"\"\n        if not content or not content.strip():\n            return \"\"\n\n        lines = content.splitlines()\n        total_lines = len(lines)\n\n        if total_lines == 0:\n            return \"\"\n\n        # Calculate sample size\n        sample_size = max(1, int(total_lines * ratio))\n\n        # Distribute sample across sections\n        start_size = int(sample_size * 0.4)\n        middle_size = int(sample_size * 0.3)\n        end_size = sample_size - start_size - middle_size\n\n        # Extract start section\n        start_lines = lines[:start_size]\n\n        # Extract end section\n        end_start_idx = max(start_size, total_lines - end_size)\n        end_lines = lines[end_start_idx:]\n\n        # Extract middle section (random sampling)\n        middle_start = start_size\n        middle_end = end_start_idx\n        middle_lines: List[str] = []\n\n        if middle_end > middle_start and middle_size > 0:\n            available_indices = list(range(middle_start, middle_end))\n            if len(available_indices) <= middle_size:\n                # Take all available\n                middle_indices = available_indices\n            else:\n                # Random sample\n                middle_indices = sorted(random.sample(available_indices, middle_size))\n\n            middle_lines = [lines[i] for i in middle_indices]\n\n        # Combine with markers\n        parts = []\n\n        if start_lines:\n            parts.append(\"# === START OF FILE ===\")\n            parts.extend(start_lines)\n\n        if middle_lines:\n            parts.append(\"\")\n            parts.append(\"# === MIDDLE SECTION (sampled) ===\")\n            parts.extend(middle_lines)\n\n        if end_lines:\n            parts.append(\"\")\n            parts.append(\"# === END OF FILE ===\")\n            parts.extend(end_lines)\n\n        return \"\\n\".join(parts)",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "sample_file",
+          "qualified_name": "context_builder.core.file_sampler.FileSampler.sample_file",
+          "type": "function",
+          "file": "context_builder/core/file_sampler.py",
+          "start_line": 10,
+          "end_line": 83,
+          "source": "def sample_file(content: str, ratio: float = 0.2) -> str:\n        \"\"\"\n        Extract strategic sample from file content.\n\n        Strategy:\n        - 40% from start (imports, declarations, top-level structure)\n        - 30% from middle (random sampling for representative logic)\n        - 30% from end (main logic, exports, entry points)\n\n        Args:\n            content: Full file content as string\n            ratio: Proportion of file to sample (default 0.2 = 20%)\n\n        Returns:\n            Formatted sample with section markers\n        \"\"\"\n        if not content or not content.strip():\n            return \"\"\n\n        lines = content.splitlines()\n        total_lines = len(lines)\n\n        if total_lines == 0:\n            return \"\"\n\n        # Calculate sample size\n        sample_size = max(1, int(total_lines * ratio))\n\n        # Distribute sample across sections\n        start_size = int(sample_size * 0.4)\n        middle_size = int(sample_size * 0.3)\n        end_size = sample_size - start_size - middle_size\n\n        # Extract start section\n        start_lines = lines[:start_size]\n\n        # Extract end section\n        end_start_idx = max(start_size, total_lines - end_size)\n        end_lines = lines[end_start_idx:]\n\n        # Extract middle section (random sampling)\n        middle_start = start_size\n        middle_end = end_start_idx\n        middle_lines: List[str] = []\n\n        if middle_end > middle_start and middle_size > 0:\n            available_indices = list(range(middle_start, middle_end))\n            if len(available_indices) <= middle_size:\n                # Take all available\n                middle_indices = available_indices\n            else:\n                # Random sample\n                middle_indices = sorted(random.sample(available_indices, middle_size))\n\n            middle_lines = [lines[i] for i in middle_indices]\n\n        # Combine with markers\n        parts = []\n\n        if start_lines:\n            parts.append(\"# === START OF FILE ===\")\n            parts.extend(start_lines)\n\n        if middle_lines:\n            parts.append(\"\")\n            parts.append(\"# === MIDDLE SECTION (sampled) ===\")\n            parts.extend(middle_lines)\n\n        if end_lines:\n            parts.append(\"\")\n            parts.append(\"# === END OF FILE ===\")\n            parts.extend(end_lines)\n\n        return \"\\n\".join(parts)",
+          "parameters": [
+            "content: str",
+            "ratio: float = 0.2"
+          ],
+          "calls": [
+            "content.strip",
+            "content.splitlines",
+            "len",
+            "max",
+            "int",
+            "int",
+            "int",
+            "max",
+            "list",
+            "range",
+            "len",
+            "sorted",
+            "random.sample",
+            "parts.append",
+            "parts.extend",
+            "parts.append",
+            "parts.append",
+            "parts.extend",
+            "parts.append",
+            "parts.append",
+            "parts.extend",
+            "\"\\n\".join"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.core.chunk_store",
+      "file": "context_builder/core/chunk_store.py",
+      "imports": {
+        "json": "json",
+        "ABC": "abc.ABC",
+        "abstractmethod": "abc.abstractmethod",
+        "dataclass": "dataclasses.dataclass",
+        "asdict": "dataclasses.asdict",
+        "List": "typing.List",
+        "Tuple": "typing.Tuple",
+        "np": "numpy",
+        "pd": "pandas",
+        "FileMetadata": "context_builder.core.file_metadata.FileMetadata",
+        "EnhancedFileMetadata": "context_builder.core.file_metadata.EnhancedFileMetadata"
+      },
+      "symbols": [
+        {
+          "name": "ChunkRecord",
+          "qualified_name": "context_builder.core.chunk_store.ChunkRecord",
+          "type": "class",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 38,
+          "end_line": 46,
+          "source": "class ChunkRecord:\n    \"\"\"A chunk with its metadata (embedding stored separately as a numpy array).\"\"\"\n    file_path: str\n    file_name: str\n    language: str\n    start_line: int\n    end_line: int\n    text: str\n    size: int",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "ChunkStore",
+          "qualified_name": "context_builder.core.chunk_store.ChunkStore",
+          "type": "class",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 53,
+          "end_line": 62,
+          "source": "class ChunkStore(ABC):\n    \"\"\"Abstract store for chunk metadata + embeddings.\"\"\"\n\n    @abstractmethod\n    def save(self, records: List[ChunkRecord], embeddings: np.ndarray) -> None:\n        \"\"\"Persist chunks + their vectors.\"\"\"\n\n    @abstractmethod\n    def load(self) -> Tuple[pd.DataFrame, np.ndarray]:\n        \"\"\"Return (metadata_df, embeddings_matrix).\"\"\"",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "save",
+          "qualified_name": "context_builder.core.chunk_store.ChunkStore.save",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 57,
+          "end_line": 58,
+          "source": "def save(self, records: List[ChunkRecord], embeddings: np.ndarray) -> None:\n        \"\"\"Persist chunks + their vectors.\"\"\"",
+          "parameters": [
+            "self",
+            "records: List[ChunkRecord]",
+            "embeddings: np.ndarray"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "load",
+          "qualified_name": "context_builder.core.chunk_store.ChunkStore.load",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 61,
+          "end_line": 62,
+          "source": "def load(self) -> Tuple[pd.DataFrame, np.ndarray]:\n        \"\"\"Return (metadata_df, embeddings_matrix).\"\"\"",
+          "parameters": [
+            "self"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "CsvChunkStore",
+          "qualified_name": "context_builder.core.chunk_store.CsvChunkStore",
+          "type": "class",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 69,
+          "end_line": 97,
+          "source": "class CsvChunkStore(ChunkStore):\n    \"\"\"CSV-backed chunk store. Embeddings are JSON-encoded in a column.\"\"\"\n\n    def __init__(self, path: str = \"embedded_chunks.csv\"):\n        self.path = path\n\n    def save(self, records: List[ChunkRecord], embeddings: np.ndarray) -> None:\n        if len(records) != len(embeddings):\n            raise ValueError(\n                f\"records ({len(records)}) and embeddings ({len(embeddings)}) length mismatch\"\n            )\n\n        df = pd.DataFrame([asdict(r) for r in records])\n        df[\"embedding\"] = [json.dumps(v.tolist()) for v in embeddings]\n        df[\"embedding_dim\"] = embeddings.shape[1] if embeddings.ndim == 2 else 0\n\n        df.to_csv(self.path, index=False)\n        print(f\"\u2705 Wrote {len(df)} rows \u00d7 {len(df.columns)} cols \u2192 {self.path}\")\n\n    def load(self) -> Tuple[pd.DataFrame, np.ndarray]:\n        print(f\"\ud83d\udcd6 Loading store from {self.path} ...\")\n        df = pd.read_csv(self.path)\n\n        vectors = np.array(\n            [json.loads(s) for s in df[\"embedding\"].tolist()],\n            dtype=np.float32,\n        )\n        print(f\"   Loaded {len(df)} chunks, embeddings shape={vectors.shape}\")\n        return df, vectors",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.core.chunk_store.CsvChunkStore.__init__",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 72,
+          "end_line": 73,
+          "source": "def __init__(self, path: str = \"embedded_chunks.csv\"):\n        self.path = path",
+          "parameters": [
+            "self",
+            "path: str = \"embedded_chunks.csv\""
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "save",
+          "qualified_name": "context_builder.core.chunk_store.CsvChunkStore.save",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 75,
+          "end_line": 86,
+          "source": "def save(self, records: List[ChunkRecord], embeddings: np.ndarray) -> None:\n        if len(records) != len(embeddings):\n            raise ValueError(\n                f\"records ({len(records)}) and embeddings ({len(embeddings)}) length mismatch\"\n            )\n\n        df = pd.DataFrame([asdict(r) for r in records])\n        df[\"embedding\"] = [json.dumps(v.tolist()) for v in embeddings]\n        df[\"embedding_dim\"] = embeddings.shape[1] if embeddings.ndim == 2 else 0\n\n        df.to_csv(self.path, index=False)\n        print(f\"\u2705 Wrote {len(df)} rows \u00d7 {len(df.columns)} cols \u2192 {self.path}\")",
+          "parameters": [
+            "self",
+            "records: List[ChunkRecord]",
+            "embeddings: np.ndarray"
+          ],
+          "calls": [
+            "len",
+            "len",
+            "ValueError",
+            "len",
+            "len",
+            "pd.DataFrame",
+            "asdict",
+            "json.dumps",
+            "v.tolist",
+            "df.to_csv",
+            "print",
+            "len",
+            "len"
+          ],
+          "route": null
+        },
+        {
+          "name": "load",
+          "qualified_name": "context_builder.core.chunk_store.CsvChunkStore.load",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 88,
+          "end_line": 97,
+          "source": "def load(self) -> Tuple[pd.DataFrame, np.ndarray]:\n        print(f\"\ud83d\udcd6 Loading store from {self.path} ...\")\n        df = pd.read_csv(self.path)\n\n        vectors = np.array(\n            [json.loads(s) for s in df[\"embedding\"].tolist()],\n            dtype=np.float32,\n        )\n        print(f\"   Loaded {len(df)} chunks, embeddings shape={vectors.shape}\")\n        return df, vectors",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "print",
+            "pd.read_csv",
+            "np.array",
+            "json.loads",
+            "df[\"embedding\"].tolist",
+            "print",
+            "len"
+          ],
+          "route": null
+        },
+        {
+          "name": "FileMetadataStore",
+          "qualified_name": "context_builder.core.chunk_store.FileMetadataStore",
+          "type": "class",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 104,
+          "end_line": 113,
+          "source": "class FileMetadataStore(ABC):\n    \"\"\"Abstract store for file-level metadata.\"\"\"\n\n    @abstractmethod\n    def save(self, metadata_list: List) -> None:  # Accept both FileMetadata and EnhancedFileMetadata\n        \"\"\"Persist file metadata.\"\"\"\n\n    @abstractmethod\n    def load(self) -> pd.DataFrame:\n        \"\"\"Load file metadata as DataFrame.\"\"\"",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "save",
+          "qualified_name": "context_builder.core.chunk_store.FileMetadataStore.save",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 108,
+          "end_line": 109,
+          "source": "def save(self, metadata_list: List) -> None:  # Accept both FileMetadata and EnhancedFileMetadata\n        \"\"\"Persist file metadata.\"\"\"",
+          "parameters": [
+            "self",
+            "metadata_list: List"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "load",
+          "qualified_name": "context_builder.core.chunk_store.FileMetadataStore.load",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 112,
+          "end_line": 113,
+          "source": "def load(self) -> pd.DataFrame:\n        \"\"\"Load file metadata as DataFrame.\"\"\"",
+          "parameters": [
+            "self"
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "CsvFileMetadataStore",
+          "qualified_name": "context_builder.core.chunk_store.CsvFileMetadataStore",
+          "type": "class",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 120,
+          "end_line": 190,
+          "source": "class CsvFileMetadataStore(FileMetadataStore):\n    \"\"\"CSV-backed file metadata store.\"\"\"\n\n    def __init__(self, path: str = \"file_metadata.csv\"):\n        self.path = path\n\n    def save(self, metadata_list: List) -> None:\n        \"\"\"Save file metadata to CSV (supports both FileMetadata and EnhancedFileMetadata).\"\"\"\n        if not metadata_list:\n            print(\"\u26a0\ufe0f  No metadata to save\")\n            return\n\n        # Convert to dict and handle list fields\n        data = []\n        for m in metadata_list:\n            # Check if it's EnhancedFileMetadata\n            if isinstance(m, EnhancedFileMetadata):\n                record = {\n                    'file_path': m.file_path,\n                    'language': m.language,\n                    'chunk_ids': json.dumps(m.chunk_ids),\n                    'purpose': m.purpose,\n                    'file_type': m.file_type,\n                    'design_patterns': json.dumps(m.design_patterns),\n                    'business_domain': m.business_domain,\n                    'key_responsibilities': json.dumps(m.key_responsibilities),\n                }\n                # Add static analysis summary if available\n                if m.static_analysis:\n                    record['num_functions'] = len(m.static_analysis.functions)\n                    record['num_classes'] = len(m.static_analysis.classes)\n                    record['num_imports'] = len(m.static_analysis.imports)\n                    record['total_lines'] = m.static_analysis.total_lines\n                    record['code_lines'] = m.static_analysis.code_lines\n                    record['is_test_file'] = m.static_analysis.is_test_file\n                else:\n                    record['num_functions'] = 0\n                    record['num_classes'] = 0\n                    record['num_imports'] = 0\n                    record['total_lines'] = 0\n                    record['code_lines'] = 0\n                    record['is_test_file'] = False\n            else:\n                # Legacy FileMetadata\n                record = asdict(m)\n                # Convert lists to JSON strings for CSV storage\n                record['key_components'] = json.dumps(record.get('key_components', []))\n                record['dependencies'] = json.dumps(record.get('dependencies', []))\n                record['chunk_ids'] = json.dumps(record.get('chunk_ids', []))\n\n            data.append(record)\n\n        df = pd.DataFrame(data)\n        df.to_csv(self.path, index=False)\n        print(f\"\u2705 Wrote {len(df)} file metadata records \u2192 {self.path}\")\n\n    def load(self) -> pd.DataFrame:\n        \"\"\"Load file metadata from CSV.\"\"\"\n        print(f\"\ud83d\udcd6 Loading metadata from {self.path} ...\")\n        df = pd.read_csv(self.path)\n\n        # Parse JSON strings back to lists\n        if 'key_components' in df.columns:\n            df['key_components'] = df['key_components'].apply(json.loads)\n        if 'dependencies' in df.columns:\n            df['dependencies'] = df['dependencies'].apply(json.loads)\n        if 'chunk_ids' in df.columns:\n            df['chunk_ids'] = df['chunk_ids'].apply(json.loads)\n\n        print(f\"   Loaded {len(df)} file metadata records\")\n        return df",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "__init__",
+          "qualified_name": "context_builder.core.chunk_store.CsvFileMetadataStore.__init__",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 123,
+          "end_line": 124,
+          "source": "def __init__(self, path: str = \"file_metadata.csv\"):\n        self.path = path",
+          "parameters": [
+            "self",
+            "path: str = \"file_metadata.csv\""
+          ],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "save",
+          "qualified_name": "context_builder.core.chunk_store.CsvFileMetadataStore.save",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 126,
+          "end_line": 174,
+          "source": "def save(self, metadata_list: List) -> None:\n        \"\"\"Save file metadata to CSV (supports both FileMetadata and EnhancedFileMetadata).\"\"\"\n        if not metadata_list:\n            print(\"\u26a0\ufe0f  No metadata to save\")\n            return\n\n        # Convert to dict and handle list fields\n        data = []\n        for m in metadata_list:\n            # Check if it's EnhancedFileMetadata\n            if isinstance(m, EnhancedFileMetadata):\n                record = {\n                    'file_path': m.file_path,\n                    'language': m.language,\n                    'chunk_ids': json.dumps(m.chunk_ids),\n                    'purpose': m.purpose,\n                    'file_type': m.file_type,\n                    'design_patterns': json.dumps(m.design_patterns),\n                    'business_domain': m.business_domain,\n                    'key_responsibilities': json.dumps(m.key_responsibilities),\n                }\n                # Add static analysis summary if available\n                if m.static_analysis:\n                    record['num_functions'] = len(m.static_analysis.functions)\n                    record['num_classes'] = len(m.static_analysis.classes)\n                    record['num_imports'] = len(m.static_analysis.imports)\n                    record['total_lines'] = m.static_analysis.total_lines\n                    record['code_lines'] = m.static_analysis.code_lines\n                    record['is_test_file'] = m.static_analysis.is_test_file\n                else:\n                    record['num_functions'] = 0\n                    record['num_classes'] = 0\n                    record['num_imports'] = 0\n                    record['total_lines'] = 0\n                    record['code_lines'] = 0\n                    record['is_test_file'] = False\n            else:\n                # Legacy FileMetadata\n                record = asdict(m)\n                # Convert lists to JSON strings for CSV storage\n                record['key_components'] = json.dumps(record.get('key_components', []))\n                record['dependencies'] = json.dumps(record.get('dependencies', []))\n                record['chunk_ids'] = json.dumps(record.get('chunk_ids', []))\n\n            data.append(record)\n\n        df = pd.DataFrame(data)\n        df.to_csv(self.path, index=False)\n        print(f\"\u2705 Wrote {len(df)} file metadata records \u2192 {self.path}\")",
+          "parameters": [
+            "self",
+            "metadata_list: List"
+          ],
+          "calls": [
+            "print",
+            "isinstance",
+            "json.dumps",
+            "json.dumps",
+            "json.dumps",
+            "len",
+            "len",
+            "len",
+            "asdict",
+            "json.dumps",
+            "record.get",
+            "json.dumps",
+            "record.get",
+            "json.dumps",
+            "record.get",
+            "data.append",
+            "pd.DataFrame",
+            "df.to_csv",
+            "print",
+            "len"
+          ],
+          "route": null
+        },
+        {
+          "name": "load",
+          "qualified_name": "context_builder.core.chunk_store.CsvFileMetadataStore.load",
+          "type": "function",
+          "file": "context_builder/core/chunk_store.py",
+          "start_line": 176,
+          "end_line": 190,
+          "source": "def load(self) -> pd.DataFrame:\n        \"\"\"Load file metadata from CSV.\"\"\"\n        print(f\"\ud83d\udcd6 Loading metadata from {self.path} ...\")\n        df = pd.read_csv(self.path)\n\n        # Parse JSON strings back to lists\n        if 'key_components' in df.columns:\n            df['key_components'] = df['key_components'].apply(json.loads)\n        if 'dependencies' in df.columns:\n            df['dependencies'] = df['dependencies'].apply(json.loads)\n        if 'chunk_ids' in df.columns:\n            df['chunk_ids'] = df['chunk_ids'].apply(json.loads)\n\n        print(f\"   Loaded {len(df)} file metadata records\")\n        return df",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "print",
+            "pd.read_csv",
+            "df['key_components'].apply",
+            "df['dependencies'].apply",
+            "df['chunk_ids'].apply",
+            "print",
+            "len"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.core.static_metadata",
+      "file": "context_builder/core/static_metadata.py",
+      "imports": {
+        "dataclass": "dataclasses.dataclass",
+        "field": "dataclasses.field",
+        "List": "typing.List",
+        "Optional": "typing.Optional",
+        "Dict": "typing.Dict",
+        "Any": "typing.Any"
+      },
+      "symbols": [
+        {
+          "name": "FunctionInfo",
+          "qualified_name": "context_builder.core.static_metadata.FunctionInfo",
+          "type": "class",
+          "file": "context_builder/core/static_metadata.py",
+          "start_line": 7,
+          "end_line": 15,
+          "source": "class FunctionInfo:\n    \"\"\"Metadata about a function or method extracted via static analysis.\"\"\"\n    name: str\n    line_start: int\n    line_end: int\n    parameters: List[str] = field(default_factory=list)  # Simplified: just names\n    return_type: Optional[str] = None\n    docstring: Optional[str] = None\n    is_async: bool = False",
+          "parameters": [],
+          "calls": [
+            "field"
+          ],
+          "route": null
+        },
+        {
+          "name": "ClassInfo",
+          "qualified_name": "context_builder.core.static_metadata.ClassInfo",
+          "type": "class",
+          "file": "context_builder/core/static_metadata.py",
+          "start_line": 19,
+          "end_line": 26,
+          "source": "class ClassInfo:\n    \"\"\"Metadata about a class extracted via static analysis.\"\"\"\n    name: str\n    line_start: int\n    line_end: int\n    methods: List[str] = field(default_factory=list)  # Simplified: just method names\n    bases: List[str] = field(default_factory=list)\n    docstring: Optional[str] = None",
+          "parameters": [],
+          "calls": [
+            "field",
+            "field"
+          ],
+          "route": null
+        },
+        {
+          "name": "ImportInfo",
+          "qualified_name": "context_builder.core.static_metadata.ImportInfo",
+          "type": "class",
+          "file": "context_builder/core/static_metadata.py",
+          "start_line": 30,
+          "end_line": 33,
+          "source": "class ImportInfo:\n    \"\"\"Import statement information.\"\"\"\n    module: str\n    line: int",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "StaticAnalysisResult",
+          "qualified_name": "context_builder.core.static_metadata.StaticAnalysisResult",
+          "type": "class",
+          "file": "context_builder/core/static_metadata.py",
+          "start_line": 37,
+          "end_line": 81,
+          "source": "class StaticAnalysisResult:\n    \"\"\"Complete static analysis of a file.\"\"\"\n    file_path: str\n    language: str\n\n    # Extracted symbols\n    functions: List[FunctionInfo] = field(default_factory=list)\n    classes: List[ClassInfo] = field(default_factory=list)\n    imports: List[ImportInfo] = field(default_factory=list)\n\n    # Metrics\n    total_lines: int = 0\n    code_lines: int = 0\n\n    # Flags\n    is_test_file: bool = False\n\n    def to_context_summary(self) -> str:\n        \"\"\"Convert to formatted string for LLM context (concise).\"\"\"\n        parts = []\n\n        parts.append(f\"File: {self.file_path}\")\n        parts.append(f\"Language: {self.language}, Lines: {self.total_lines} (code: {self.code_lines})\")\n\n        if self.imports:\n            parts.append(f\"\\nIMPORTS ({len(self.imports)}): {', '.join(imp.module for imp in self.imports[:10])}\")\n\n        if self.classes:\n            parts.append(f\"\\nCLASSES ({len(self.classes)}):\")\n            for cls in self.classes[:5]:\n                bases = f\" extends {', '.join(cls.bases)}\" if cls.bases else \"\"\n                parts.append(f\"  - {cls.name}{bases}\")\n                if cls.methods:\n                    parts.append(f\"    Methods: {', '.join(cls.methods[:5])}\")\n\n        if self.functions:\n            parts.append(f\"\\nFUNCTIONS ({len(self.functions)}):\")\n            for func in self.functions[:10]:\n                params = f\"({', '.join(func.parameters)})\" if func.parameters else \"()\"\n                parts.append(f\"  - {func.name}{params}\")\n\n        if self.is_test_file:\n            parts.append(\"\\n[TEST FILE]\")\n\n        return \"\\n\".join(parts)",
+          "parameters": [],
+          "calls": [
+            "field",
+            "field",
+            "field"
+          ],
+          "route": null
+        },
+        {
+          "name": "to_context_summary",
+          "qualified_name": "context_builder.core.static_metadata.StaticAnalysisResult.to_context_summary",
+          "type": "function",
+          "file": "context_builder/core/static_metadata.py",
+          "start_line": 54,
+          "end_line": 81,
+          "source": "def to_context_summary(self) -> str:\n        \"\"\"Convert to formatted string for LLM context (concise).\"\"\"\n        parts = []\n\n        parts.append(f\"File: {self.file_path}\")\n        parts.append(f\"Language: {self.language}, Lines: {self.total_lines} (code: {self.code_lines})\")\n\n        if self.imports:\n            parts.append(f\"\\nIMPORTS ({len(self.imports)}): {', '.join(imp.module for imp in self.imports[:10])}\")\n\n        if self.classes:\n            parts.append(f\"\\nCLASSES ({len(self.classes)}):\")\n            for cls in self.classes[:5]:\n                bases = f\" extends {', '.join(cls.bases)}\" if cls.bases else \"\"\n                parts.append(f\"  - {cls.name}{bases}\")\n                if cls.methods:\n                    parts.append(f\"    Methods: {', '.join(cls.methods[:5])}\")\n\n        if self.functions:\n            parts.append(f\"\\nFUNCTIONS ({len(self.functions)}):\")\n            for func in self.functions[:10]:\n                params = f\"({', '.join(func.parameters)})\" if func.parameters else \"()\"\n                parts.append(f\"  - {func.name}{params}\")\n\n        if self.is_test_file:\n            parts.append(\"\\n[TEST FILE]\")\n\n        return \"\\n\".join(parts)",
+          "parameters": [
+            "self"
+          ],
+          "calls": [
+            "parts.append",
+            "parts.append",
+            "parts.append",
+            "len",
+            "', '.join",
+            "parts.append",
+            "len",
+            "', '.join",
+            "parts.append",
+            "parts.append",
+            "', '.join",
+            "parts.append",
+            "len",
+            "', '.join",
+            "parts.append",
+            "parts.append",
+            "\"\\n\".join"
+          ],
+          "route": null
+        }
+      ]
+    },
+    {
+      "module": "context_builder.core.file_metadata",
+      "file": "context_builder/core/file_metadata.py",
+      "imports": {
+        "ABC": "abc.ABC",
+        "abstractmethod": "abc.abstractmethod",
+        "dataclass": "dataclasses.dataclass",
+        "field": "dataclasses.field",
+        "List": "typing.List",
+        "Optional": "typing.Optional"
+      },
+      "symbols": [
+        {
+          "name": "FileMetadata",
+          "qualified_name": "context_builder.core.file_metadata.FileMetadata",
+          "type": "class",
+          "file": "context_builder/core/file_metadata.py",
+          "start_line": 8,
+          "end_line": 17,
+          "source": "class FileMetadata:\n    \"\"\"Metadata about a file generated by SLM analysis (legacy).\"\"\"\n    file_path: str\n    language: str\n    purpose: str  # One-line description of what the file does\n    file_type: str  # e.g., \"API endpoint\", \"utility module\", \"React component\"\n    key_components: List[str]  # Main functions/classes/exports\n    dependencies: List[str]  # Imports/requires\n    full_description: str  # Complete LLM output\n    chunk_ids: List[int]  # List of chunk IDs belonging to this file",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "EnhancedFileMetadata",
+          "qualified_name": "context_builder.core.file_metadata.EnhancedFileMetadata",
+          "type": "class",
+          "file": "context_builder/core/file_metadata.py",
+          "start_line": 21,
+          "end_line": 37,
+          "source": "class EnhancedFileMetadata:\n    \"\"\"Enhanced metadata combining static analysis + semantic understanding.\"\"\"\n    # Basic identifiers\n    file_path: str\n    language: str\n    chunk_ids: List[int] = field(default_factory=list)\n\n    # Static analysis (deterministic, from AST)\n    static_analysis: Optional['StaticAnalysisResult'] = None  # Forward ref\n\n    # Semantic analysis (from LLM)\n    purpose: str = \"\"\n    file_type: str = \"\"\n    design_patterns: List[str] = field(default_factory=list)\n    business_domain: str = \"\"\n    key_responsibilities: List[str] = field(default_factory=list)\n    llm_raw_output: str = \"\"",
+          "parameters": [],
+          "calls": [
+            "field",
+            "field",
+            "field"
+          ],
+          "route": null
+        },
+        {
+          "name": "MetadataGenerator",
+          "qualified_name": "context_builder.core.file_metadata.MetadataGenerator",
+          "type": "class",
+          "file": "context_builder/core/file_metadata.py",
+          "start_line": 40,
+          "end_line": 56,
+          "source": "class MetadataGenerator(ABC):\n    \"\"\"Abstract base class for file metadata generators.\"\"\"\n\n    @abstractmethod\n    def generate(self, file_path: str, sample_content: str, language: str) -> FileMetadata:\n        \"\"\"\n        Generate metadata from sampled file content.\n\n        Args:\n            file_path: Path to the file\n            sample_content: Strategically sampled content (20% of file)\n            language: Programming language of the file\n\n        Returns:\n            FileMetadata with analyzed information\n        \"\"\"\n        pass",
+          "parameters": [],
+          "calls": [],
+          "route": null
+        },
+        {
+          "name": "generate",
+          "qualified_name": "context_builder.core.file_metadata.MetadataGenerator.generate",
+          "type": "function",
+          "file": "context_builder/core/file_metadata.py",
+          "start_line": 44,
+          "end_line": 56,
+          "source": "def generate(self, file_path: str, sample_content: str, language: str) -> FileMetadata:\n        \"\"\"\n        Generate metadata from sampled file content.\n\n        Args:\n            file_path: Path to the file\n            sample_content: Strategically sampled content (20% of file)\n            language: Programming language of the file\n\n        Returns:\n            FileMetadata with analyzed information\n        \"\"\"\n        pass",
+          "parameters": [
+            "self",
+            "file_path: str",
+            "sample_content: str",
+            "language: str"
+          ],
+          "calls": [],
+          "route": null
+        }
+      ]
+    }
+  ],
+  "call_graph": {
+    "context_builder.pipeline.build_index.IndexBuilder._chunk_file_from_content": [
+      "context_builder.core.chunk_store.ChunkRecord"
+    ],
+    "context_builder.pipeline.build_index.IndexBuilder._generate_file_metadata": [
+      "context_builder.core.file_sampler.FileSampler.sample_file"
+    ],
+    "context_builder.pipeline.build_index.IndexBuilder._generate_metadata_from_content": [
+      "context_builder.core.file_sampler.FileSampler.sample_file"
+    ],
+    "context_builder.pipeline.search.SemanticSearcher.search": [
+      "context_builder.pipeline.search.SearchHit"
+    ],
+    "context_builder.core.file_walker.FileWalker.walk": [
+      "context_builder.core.file_walker.DiscoveredFile"
+    ],
+    "context_builder.core.code_splitter.CodeChunker.split": [
+      "context_builder.core.code_splitter.Chunk"
+    ]
+  }
+}
