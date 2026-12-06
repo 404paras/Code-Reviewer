@@ -19,6 +19,8 @@ The optional Flask app supports GitHub OAuth sign-in, an authorization callback,
 
 See [GITHUB_APP.md](./GITHUB_APP.md) for environment variables, local startup, GitHub App settings, and deployment constraints. The directory-review CLI below remains unchanged.
 
+On Vercel, this build intentionally serves a setup page with configuration/URL instructions; authentication and event storage remain disabled until shared storage is added. The full viewer runs on a single-process host with a persistent disk.
+
 ## Directory workflow
 
 Capture the initial index and source snapshot:

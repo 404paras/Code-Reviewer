@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub App deployment setup</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 1000px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+    section { border: 1px solid #8886; border-radius: .6rem; padding: 1.25rem; margin: 1.5rem 0; }
+    h1, h2 { line-height: 1.2; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .6rem; border-bottom: 1px solid #8886; vertical-align: top; }
+    code { overflow-wrap: anywhere; }
+    .table-wrap { overflow-x: auto; }
+    a { color: #448bdf; }
+  </style>
+</head>
+<body>
+  <h1>GitHub App deployment setup</h1>
+  <section>
+    <h2>The setup page is running</h2>
+    <p>{{ reason }}</p>
+    <p><strong>Authentication and PR events are disabled.</strong> Adding credentials alone will not enable them in this Vercel build. No tokens or PR data are collected here.</p>
+  </section>
+  <section>
+    <h2>1. Choose a stable production domain</h2>
+    <p>Find your production domain in <strong>Vercel → Project Settings → Domains</strong>. Do not use a per-deployment URL, which changes on each deploy.</p>
+    {% if origin %}
+      <p>Suggested <code>PUBLIC_BASE_URL</code>: <code>{{ origin }}</code></p>
+      <p>Source: <code>{{ origin_source }}</code>. Confirm this is your stable production domain.</p>
+      {% if origin_source in ('VERCEL_BRANCH_URL', 'VERCEL_URL') %}
+        <p><strong>This is a branch/deployment fallback, not a verified public production URL.</strong> It may require Vercel login. Replace it with your production domain.</p>
+      {% endif %}
+    {% else %}
+      <p>Set <code>PUBLIC_BASE_URL=https://YOUR_PRODUCTION_DOMAIN</code>, or enable Vercel's system environment variables so the production domain can be detected.</p>
+    {% endif %}
+    <p>Use a production domain that does not require Vercel login. Standard Deployment Protection normally leaves production domains public; protected preview URLs will block GitHub webhooks and other users.</p>
+  </section>
+  <section>
+    <h2>2. GitHub App URLs and settings</h2>
+    {% if urls %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Field</th><th>URL</th></tr></thead>
+        <tbody>{% for field, value in urls.items() %}<tr><td>{{ field }}</td><td><code>{{ value }}</code></td></tr>{% endfor %}</tbody>
+      </table></div>
+    {% else %}
+      <p>URLs will appear here after the production origin is configured.</p>
+    {% endif %}
+    <ul>
+      <li><strong>Setup URL:</strong> leave blank. <strong>Redirect on update:</strong> off.</li>
+      <li><strong>Webhook Active:</strong> off while this deployment is setup-only.</li>
+      <li><strong>OAuth during installation:</strong> off. <strong>Device Flow / wildcard matching:</strong> off.</li>
+      <li><strong>Expire user authorization tokens:</strong> on.</li>
+      <li><strong>Pull requests:</strong> read-only. <strong>Metadata:</strong> read-only. All other permissions: no access.</li>
+      <li><strong>Events:</strong> Pull request; the eventual viewer handles only <code>opened</code>.</li>
+      <li>Install the app only on selected repositories.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>3. Vercel environment variables</h2>
+    <p>Add these under <strong>Project Settings → Environment Variables</strong>, select Production, and redeploy. A local <code>.env</code> is not uploaded.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Variable</th><th>Status</th></tr></thead>
+      <tbody>{% for setting in settings %}<tr><td><code>{{ setting.name }}</code></td><td>{{ setting.status }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p>Use separate random values of at least 32 characters for <code>SESSION_SECRET</code> and <code>GITHUB_WEBHOOK_SECRET</code>. GitHub's webhook secret must match the latter. Use the GitHub App's Client ID and generated client secret, not its App ID or private key.</p>
+    <p>Secret values are never displayed. <code>GITHUB_EVENTS_DB</code> is only for the single-process, persistent-disk version; a temporary SQLite path does not fix Vercel sessions or event persistence.</p>
+  </section>
+  <section>
+    <h2>4. Enable the real viewer later</h2>
+    <p>Either add shared storage for OAuth state, login tokens and PR events on Vercel, or run the existing viewer on a single-process host with a persistent disk. Then enable webhooks and test with users who have different repository access.</p>
+    <p>The homepage returns 200 for setup instructions. Auth, webhook and readiness routes return 503 intentionally, so this setup-only deployment is not mistaken for a working event viewer.</p>
+  </section>
+</body>
+</html>

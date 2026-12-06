@@ -19,6 +19,7 @@ class VercelEntrypointTests(unittest.TestCase):
                 "GITHUB_CLIENT_SECRET": "",
                 "PUBLIC_BASE_URL": "http://localhost:8000",
                 "GITHUB_EVENTS_DB": str(Path(directory) / "events.sqlite3"),
+                "VERCEL": "0",
             }
             with patch.dict(os.environ, environment), patch.object(Flask, "run") as run:
                 exported = runpy.run_path(str(entrypoint))

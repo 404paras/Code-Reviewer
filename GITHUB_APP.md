@@ -88,13 +88,19 @@ The database retains the **latest 100 received PR events** globally, with delive
 - Preserve the public `Host` header through your reverse proxy. Requests with an unexpected hostname are rejected. Callback URLs come from configured `PUBLIC_BASE_URL`, not request headers.
 - GitHub rate limits can hide events or prevent access checks. Request timeouts are bounded; this viewer is not intended for large-scale use yet. Redeliver failed webhooks from GitHub's delivery page if needed.
 
-### Vercel entrypoint: build support only
+### Vercel: setup-only deployment
 
-The root `app.py` exports the Flask instance as `app`, matching Vercel's entrypoint detection. This fixes `FLASK_ENTRYPOINT_NOT_FOUND`; it does **not** make the current storage/session implementation compatible with Vercel's serverless runtime.
+The root `app.py` exports the Flask instance as `app`, matching Vercel's entrypoint detection. When `VERCEL=1`, it serves a **read-only setup page** instead of initializing SQLite or OAuth sessions. This avoids the known filesystem/configuration startup crashes without pretending that the event viewer works on serverless instances. The entrypoint also falls back to this page for configuration or local-storage initialization errors outside Vercel. The original `github_app.py` CLI startup still requires valid local configuration.
 
-Set `SESSION_SECRET` and `GITHUB_WEBHOOK_SECRET` (each at least 32 characters) in **Vercel → Project Settings → Environment Variables**, along with your `PUBLIC_BASE_URL` and OAuth credentials. Your local `.env` is not committed or uploaded. Redeploy after changing environment variables.
+In **Vercel → Project Settings → Environment Variables**, enable **access to System Environment Variables** so `VERCEL=1` and the production domain are available. If system variables are disabled, explicitly set `VERCEL=1`. Set `SESSION_SECRET` and `GITHUB_WEBHOOK_SECRET` (each at least 32 characters), your `PUBLIC_BASE_URL`, and OAuth credentials to prepare for a future functional viewer. Your local `.env` is not committed or uploaded. Redeploy after changing environment variables.
 
-The app still writes to local SQLite and keeps OAuth state/login tokens in memory. Vercel's deployment filesystem is read-only at runtime, and temporary files or process memory are neither durable nor shared between instances. Consequently, auth and PR event storage remain unsupported there. Using a temporary SQLite path is not a reliable fix. A functional Vercel deployment requires shared external storage for events and sessions; that change is intentionally not included in this entrypoint-only fix.
+The setup page displays environment variable names/statuses, never secret values. It generates all GitHub URLs from a valid `PUBLIC_BASE_URL`, otherwise Vercel's `VERCEL_PROJECT_PRODUCTION_URL`, with branch/deployment URL fallbacks clearly marked. Request headers are never used to construct these URLs. Prefer the stable production domain under **Settings → Domains**, not a generated URL that changes with each deployment.
+
+On this Vercel build, `/` returns **200** with setup instructions. `/auth/github`, `/auth/github/callback`, `/webhooks/github`, and `/logout` return **503** because those features are disabled. `/healthz` also returns **503** with `status: setup_required`; the deployment is not ready to process real events. Keep **Webhook Active off**. Adding credentials alone does not enable the viewer.
+
+Vercel's deployment filesystem is read-only at runtime, and temporary files or process memory are neither durable nor shared between instances. Using a temporary SQLite path is not a reliable fix. A functional Vercel deployment requires shared external storage for events and sessions; that change is intentionally not included in this setup-only fix. Alternatively, run the existing viewer on a single-process host with a persistent disk.
+
+**Deployment Protection:** a URL that redirects to Vercel login is not suitable for GitHub webhooks or multi-user login. Use an unprotected production domain. Standard Deployment Protection normally protects generated/preview URLs but leaves production domains public. Confirm your project's protection settings before enabling webhooks.
 
 ## Tests
 
