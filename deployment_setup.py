@@ -21,6 +21,8 @@ def https_origin(value):
 
 def create_setup_app(reason, environment=None):
     environment = dict(os.environ if environment is None else environment)
+    if not environment.get("PUBLIC_BASE_URL") and environment.get("BASE_URL"):
+        environment["PUBLIC_BASE_URL"] = environment["BASE_URL"]
     app = Flask(__name__)
     # Only configured/platform origins are used, never an untrusted request Host.
     origin, origin_source = None, None
