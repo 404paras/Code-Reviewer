@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub PR events</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 960px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: center; }
+    article { border: 1px solid #8886; border-radius: .6rem; padding: 1.25rem; margin: 1.5rem 0; }
+    h1, h2 { line-height: 1.2; }
+    button, .button { display: inline-block; padding: .6rem 1rem; border: 1px solid #888; border-radius: .4rem; font: inherit; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
+    dt { font-weight: 600; }
+    dd { margin: 0 0 .6rem; overflow-wrap: anywhere; }
+    .muted { opacity: .75; }
+    summary { cursor: pointer; }
+    a { color: #448bdf; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GitHub PR events</h1>
+    {% if account %}
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf" value="{{ account.csrf }}">
+      <span>Signed in as <strong>{{ account.user.login }}</strong></span>
+      <button type="submit">Sign out</button>
+    </form>
+    {% endif %}
+  </header>
+  <p>View verified <code>pull_request.opened</code> webhook deliveries. No automated reviews or comments.</p>
+  {% if not account %}
+    <p>Sign in to see events from repositories you can access.</p>
+    <a class="button" href="{{ url_for('login') }}">Sign in with GitHub</a>
+  {% else %}
+    <p class="muted">Showing your accessible events among the latest 50 deliveries. Access is checked with GitHub on each refresh.</p>
+    <a href="{{ url_for('dashboard') }}">Refresh events</a>
+    {% for event in events %}
+      {% set pr = event.data.pull_request %}
+      <article>
+        <p><strong>{{ event.full_name }}</strong> · <code>pull_request.opened</code></p>
+        <h2><a href="{{ event.pr_url }}" rel="noreferrer">#{{ event.pr_number }}: {{ pr.title }}</a></h2>
+        <dl>
+          <dt>Received (UTC)</dt><dd>{{ event.received }}</dd>
+          <dt>Delivery ID</dt><dd>{{ event.delivery }}</dd>
+          <dt>Author</dt><dd>{{ pr.get('user', {}).get('login', 'Unknown') }}</dd>
+          <dt>Branches</dt><dd>{{ pr.get('head', {}).get('ref', '?') }} → {{ pr.get('base', {}).get('ref', '?') }}</dd>
+          <dt>Head commit</dt><dd>{{ pr.get('head', {}).get('sha', '?') }}</dd>
+          <dt>Draft</dt><dd>{{ 'Yes' if pr.get('draft') else 'No' }}</dd>
+        </dl>
+        {% if pr.get('body') %}<details><summary>PR description</summary><pre>{{ pr.body }}</pre></details>{% endif %}
+        <details><summary>Full webhook JSON</summary><pre>{{ event.formatted_payload }}</pre></details>
+      </article>
+    {% else %}
+      <article>
+        <h2>No accessible PR events yet</h2>
+        <p>Install the GitHub App on a repository, enable its webhook, and open a new PR. Existing PRs are not imported.</p>
+        <p>For private repositories, both your GitHub account and this app must have access. Events you cannot access are hidden.</p>
+      </article>
+    {% endfor %}
+  {% endif %}
+</body>
+</html>

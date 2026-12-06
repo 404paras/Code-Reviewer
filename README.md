@@ -13,6 +13,12 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
+## GitHub App event viewer
+
+The optional Flask app supports GitHub OAuth sign-in, an authorization callback, and a multi-user dashboard for signed `pull_request.opened` webhooks. Users only see events from repositories GitHub confirms they can access. It does not run reviews or post comments.
+
+See [GITHUB_APP.md](./GITHUB_APP.md) for environment variables, local startup, GitHub App settings, and deployment constraints. The directory-review CLI below remains unchanged.
+
 ## Directory workflow
 
 Capture the initial index and source snapshot:
@@ -123,5 +129,5 @@ Git mode reads committed blobs without checking out files. `--merge-base` select
 - Known dependency/build/cache directories, credential-like files, symlinks, binary files, and files over 1 MB are excluded. Relevant omissions appear as gaps. Custom `.gitignore` patterns are not interpreted.
 - Context budgets use serialized JSON bytes divided by three, not a model tokenizer.
 - The reviewer does not execute the target repository or run its tests automatically. Verification is a model reassessment plus deterministic citation checks.
-- No embeddings, watch service, GitHub posting, or production-quality model benchmark is included yet.
+- No embeddings, directory watch service, GitHub posting, or production-quality model benchmark is included yet. The optional GitHub event viewer does not trigger model review.
 # Code-Reviewer
