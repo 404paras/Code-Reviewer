@@ -88,6 +88,14 @@ The database retains the **latest 100 received PR events** globally, with delive
 - Preserve the public `Host` header through your reverse proxy. Requests with an unexpected hostname are rejected. Callback URLs come from configured `PUBLIC_BASE_URL`, not request headers.
 - GitHub rate limits can hide events or prevent access checks. Request timeouts are bounded; this viewer is not intended for large-scale use yet. Redeliver failed webhooks from GitHub's delivery page if needed.
 
+### Vercel entrypoint: build support only
+
+The root `app.py` exports the Flask instance as `app`, matching Vercel's entrypoint detection. This fixes `FLASK_ENTRYPOINT_NOT_FOUND`; it does **not** make the current storage/session implementation compatible with Vercel's serverless runtime.
+
+Set `SESSION_SECRET` and `GITHUB_WEBHOOK_SECRET` (each at least 32 characters) in **Vercel → Project Settings → Environment Variables**, along with your `PUBLIC_BASE_URL` and OAuth credentials. Your local `.env` is not committed or uploaded. Redeploy after changing environment variables.
+
+The app still writes to local SQLite and keeps OAuth state/login tokens in memory. Vercel's deployment filesystem is read-only at runtime, and temporary files or process memory are neither durable nor shared between instances. Consequently, auth and PR event storage remain unsupported there. Using a temporary SQLite path is not a reliable fix. A functional Vercel deployment requires shared external storage for events and sessions; that change is intentionally not included in this entrypoint-only fix.
+
 ## Tests
 
 ```sh
