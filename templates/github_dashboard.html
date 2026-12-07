@@ -16,7 +16,10 @@
     <a class="button" href="{{ url_for('login') }}">Sign in with GitHub</a>
   {% else %}
     <p class="muted">Repositories where this app is installed and your GitHub account has access. Access is checked with GitHub on each refresh.</p>
-    <a href="{{ url_for('dashboard') }}">Refresh</a>
+    <p>
+      <a href="{{ url_for('dashboard') }}">Refresh</a>
+      {% if install_url %} · <a class="button" href="{{ install_url }}" rel="noreferrer">Connect a repository</a>{% endif %}
+    </p>
     {% for repo in repos %}
       <article>
         <div class="row">
@@ -34,6 +37,7 @@
       <article>
         <h2>No connected repositories yet</h2>
         <p>Install the GitHub App on a repository. Once installed it will appear here, and new pull requests will show up under the repository.</p>
+        {% if install_url %}<p><a class="button" href="{{ install_url }}" rel="noreferrer">Connect a repository</a></p>{% endif %}
         <p>For private repositories, both your GitHub account and this app must have access. Repositories you cannot access are hidden.</p>
       </article>
     {% endfor %}

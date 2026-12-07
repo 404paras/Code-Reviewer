@@ -275,6 +275,23 @@ class GitHubAppTests(unittest.TestCase):
     def test_remove_repo_requires_sign_in(self):
         self.assertEqual(self.client.post("/repos/remove", data={"repo_id": "123"}).status_code, 403)
 
+    def test_connect_repository_link_shown_when_app_slug_configured(self):
+        app = create_app(dict(self.config, GITHUB_APP_SLUG="context-code-reviewer"))
+        slugged = app.test_client()
+        query = self.begin_login(slugged)
+        with patch("github_app.github_json", side_effect=[
+            {"access_token": "t", "expires_in": 3600},
+            {"id": 1, "login": "alice"},
+        ]):
+            slugged.get("/auth/github/callback", query_string={"state": query["state"][0], "code": "c"})
+        with patch("github_client.github_json", return_value={"id": 1}):
+            page = slugged.get("/").data  # signed in, empty repo list -> empty-state card
+        self.assertIn(b"https://github.com/apps/context-code-reviewer/installations/new", page)
+        # Unset slug: no link, no crash (reuse the default signed-in client).
+        self.sign_in()
+        with patch("github_client.github_json", return_value={"id": 1}):
+            self.assertNotIn(b"installations/new", self.client.get("/").data)
+
     # --- config / host validation -----------------------------------------
     def test_production_urls_cookies_and_host_validation(self):
         for base in ("http://example.com", "https://example.com/path", "https://user:pass@example.com", "https://example.com?x=y"):
