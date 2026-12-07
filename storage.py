@@ -31,6 +31,10 @@ def database(dsn):
 def init_schema(dsn):
     """Create tables and indexes if absent. Safe to call on every startup."""
     with database(dsn) as conn, conn.cursor() as cur:
+        # Some Neon databases ship without a `public` schema, leaving the role's
+        # default search_path ("$user", public) pointing at nothing, so an
+        # unqualified CREATE TABLE fails with "no schema has been selected".
+        cur.execute("CREATE SCHEMA IF NOT EXISTS public")
         cur.execute("""
             CREATE TABLE IF NOT EXISTS repositories (
                 repo_id          BIGINT      PRIMARY KEY,
