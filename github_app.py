@@ -1,67 +1,25 @@
-"""GitHub App OAuth sign-in and a read-only PR-opened event dashboard."""
+"""GitHub App: OAuth sign-in, a connected-repos dashboard, per-repo PR events.
+
+Composition root. Data access lives in storage.py, GitHub HTTP in github_client.py,
+webhook dispatch in webhooks.py. Access tokens live only in the sessions table and
+are re-checked live against GitHub on every view — never stored as durable permissions.
+"""
 
 import base64
 import hashlib
 import hmac
 import json
 import os
-import re
 import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
-from datetime import datetime, timezone
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-import psycopg2
-import psycopg2.extras
 from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
 
-
-class GitHubError(Exception):
-    def __init__(self, status):
-        self.status = status
-        super().__init__("GitHub request failed")
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None  # Never forward an access token to a redirected host.
-
-
-def github_json(url, token=None, data=None):
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "context-aware-pr-events"}
-    if token:
-        headers.update({"Authorization": f"Bearer {token}", "X-GitHub-Api-Version": "2026-03-10"})
-    body = None
-    if data is not None:
-        headers["Accept"] = "application/json"
-        headers["Content-Type"] = "application/x-www-form-urlencoded"
-        body = urlencode(data).encode("utf-8")
-    try:
-        with build_opener(NoRedirect()).open(Request(url, data=body, headers=headers), timeout=5) as response:
-            result = json.load(response)
-    except HTTPError as error:
-        status = error.code
-        error.close()
-        raise GitHubError(status) from None
-    except (URLError, OSError, ValueError):
-        raise GitHubError(502) from None
-    if not isinstance(result, dict) or result.get("error"):
-        raise GitHubError(502)
-    return result
-
-
-@contextmanager
-def database(dsn):
-    conn = psycopg2.connect(dsn, cursor_factory=psycopg2.extras.RealDictCursor)
-    try:
-        with conn:
-            yield conn
-    finally:
-        conn.close()
+import storage
+import webhooks
+from github_client import GitHubError, accessible, github_json
 
 
 def create_app(config=None):
@@ -94,61 +52,20 @@ def create_app(config=None):
     app.config["SESSION_COOKIE_SECURE"] = parsed.scheme == "https"
     app.config["TRUSTED_HOSTS"] = [parsed.hostname]
     callback_url = base_url + "/auth/github/callback"
-
     dsn = app.config["DATABASE_URL"]
-    with database(dsn) as conn:
-        with conn.cursor() as cur:
-            cur.execute("""CREATE TABLE IF NOT EXISTS github_events (
-                id SERIAL PRIMARY KEY, delivery TEXT NOT NULL UNIQUE, received TEXT NOT NULL,
-                repo_id BIGINT NOT NULL, full_name TEXT NOT NULL, pr_number INTEGER NOT NULL,
-                payload TEXT NOT NULL)""")
-            cur.execute("""CREATE TABLE IF NOT EXISTS sessions (
-                key TEXT PRIMARY KEY, value TEXT NOT NULL, expires DOUBLE PRECISION NOT NULL)""")
+    storage.init_schema(dsn)
 
-    def remember(value):
-        # Evict expired rows, enforce capacity, insert new session.
-        key = secrets.token_urlsafe(32)
-        with database(dsn) as conn:
-            with conn.cursor() as cur:
-                cur.execute("DELETE FROM sessions WHERE expires <= %s", (time.time(),))
-                cur.execute("SELECT COUNT(*) AS n FROM sessions")
-                row = cur.fetchone()
-                if row["n"] >= 1000:
-                    abort(503, "Too many active sign-ins. Please try again later.")
-                cur.execute(
-                    "INSERT INTO sessions (key, value, expires) VALUES (%s, %s, %s)",
-                    (key, json.dumps(value), value["expires"]),
-                )
-        return key
+    def current_account():
+        """The logged-in session dict if still valid, else None (clearing stale cookie)."""
+        account = storage.session_get(dsn, session.get("login_id"))
+        if not account or account["expires"] <= time.time():
+            logout_session()
+            return None
+        return account
 
-    def forget():
-        ids = [session.get("login_id"), session.get("oauth_id")]
-        ids = [i for i in ids if i]
-        if ids:
-            with database(dsn) as conn:
-                with conn.cursor() as cur:
-                    cur.execute("DELETE FROM sessions WHERE key = ANY(%s)", (ids,))
+    def logout_session():
+        storage.forget(dsn, [session.get("login_id"), session.get("oauth_id")])
         session.clear()
-
-    def session_get(key):
-        if not key:
-            return None
-        with database(dsn) as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT value FROM sessions WHERE key = %s AND expires > %s",
-                            (key, time.time()))
-                row = cur.fetchone()
-        return json.loads(row["value"]) if row else None
-
-    def session_pop(key):
-        if not key:
-            return None
-        with database(dsn) as conn:
-            with conn.cursor() as cur:
-                cur.execute("DELETE FROM sessions WHERE key = %s AND expires > %s RETURNING value",
-                            (key, time.time()))
-                row = cur.fetchone()
-        return json.loads(row["value"]) if row else None
 
     @app.after_request
     def secure_headers(response):
@@ -171,9 +88,13 @@ def create_app(config=None):
     def login():
         if not app.config["GITHUB_CLIENT_ID"] or not app.config["GITHUB_CLIENT_SECRET"]:
             abort(503, "Configure GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to enable sign-in.")
-        session_pop(session.pop("oauth_id", None))
+        storage.session_pop(dsn, session.pop("oauth_id", None))
         verifier, state = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-        session["oauth_id"] = remember({"state": state, "verifier": verifier, "expires": time.time() + 600})
+        try:
+            session["oauth_id"] = storage.remember(
+                dsn, "oauth", {"state": state, "verifier": verifier, "expires": time.time() + 600})
+        except storage.CapacityError:
+            abort(503, "Too many active sign-ins. Please try again later.")
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
         query = urlencode({"client_id": app.config["GITHUB_CLIENT_ID"], "redirect_uri": callback_url,
                            "state": state, "code_challenge": challenge, "code_challenge_method": "S256"})
@@ -181,7 +102,7 @@ def create_app(config=None):
 
     @app.get("/auth/github/callback")
     def callback():
-        pending = session_pop(session.pop("oauth_id", None))
+        pending = storage.session_pop(dsn, session.pop("oauth_id", None))
         state = request.args.get("state", "")
         if (not pending or pending["expires"] <= time.time() or not state
                 or not hmac.compare_digest(state.encode(), pending["state"].encode())):
@@ -202,104 +123,107 @@ def create_app(config=None):
                 raise GitHubError(502)
         except (GitHubError, ValueError, TypeError):
             abort(502, "GitHub sign-in failed. Please start sign-in again.")
-        forget()
-        session["login_id"] = remember({"token": token, "user": {"id": user["id"], "login": user["login"]},
-                                        "csrf": secrets.token_urlsafe(32), "expires": time.time() + lifetime})
+        logout_session()
+        try:
+            session["login_id"] = storage.remember(
+                dsn, "login",
+                {"token": token, "user": {"id": user["id"], "login": user["login"]},
+                 "csrf": secrets.token_urlsafe(32), "expires": time.time() + lifetime},
+                user_id=user["id"])
+        except storage.CapacityError:
+            abort(503, "Too many active sign-ins. Please try again later.")
         return redirect(url_for("dashboard"))
 
     @app.post("/logout")
     def logout():
-        account = session_get(session.get("login_id"))
+        account = storage.session_get(dsn, session.get("login_id"))
         csrf = request.form.get("csrf", "")
         if not account or not hmac.compare_digest(csrf.encode(), account["csrf"].encode()):
             abort(400, "Invalid logout request.")
-        forget()
+        logout_session()
         return redirect(url_for("dashboard"))
 
-    @app.get("/")
-    def dashboard():
-        account = session_get(session.get("login_id"))
-        if not account or account["expires"] <= time.time():
-            forget()
-            return render_template("github_dashboard.html", account=None)
-        with database(dsn) as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT * FROM github_events ORDER BY id DESC LIMIT 50")
-                rows = [dict(row) for row in cur.fetchall()]
-        repositories = {(row["repo_id"], row["full_name"]) for row in rows}
+    def visible_repositories(account):
+        """Repos the app is connected to AND this user can read live. Fails closed on 401."""
+        repos = storage.list_repositories(dsn)
 
-        def accessible(repository):
-            repo_id, full_name = repository
-            try:
-                result = github_json("https://api.github.com/repos/" + full_name, token=account["token"])
-            except GitHubError as error:
-                if error.status in (403, 404, 301, 302):
-                    return repository, False
-                raise
-            return repository, result.get("id") == repo_id
+        def check(repo):
+            return repo, accessible(repo["full_name"], repo["repo_id"], account["token"])
 
         try:
             with ThreadPoolExecutor(max_workers=8) as executor:
-                permissions = dict(executor.map(accessible, repositories))
+                return [repo for repo, ok in executor.map(check, repos) if ok]
         except GitHubError as error:
             if error.status == 401:
-                forget()
+                logout_session()
+                return None
+            abort(502, "Could not verify repository access with GitHub.")
+
+    @app.get("/")
+    def dashboard():
+        account = current_account()
+        if not account:
+            return render_template("github_dashboard.html", account=None)
+        repos = visible_repositories(account)
+        if repos is None:
+            return redirect(url_for("login"))
+        return render_template("github_dashboard.html", account=account, repos=repos)
+
+    @app.get("/repos/<int:repo_id>")
+    def repo_detail(repo_id):
+        account = current_account()
+        if not account:
+            return redirect(url_for("login"))
+        repo = storage.get_repository(dsn, repo_id)
+        if not repo:
+            abort(404)
+        try:
+            if not accessible(repo["full_name"], repo["repo_id"], account["token"]):
+                abort(404)  # don't reveal existence of a repo the user can't see
+        except GitHubError as error:
+            if error.status == 401:
+                logout_session()
                 return redirect(url_for("login"))
-            abort(502, "Could not verify repository access with GitHub. No events were displayed.")
+            abort(502, "Could not verify repository access with GitHub.")
         events = []
-        for row in rows:
-            if permissions.get((row["repo_id"], row["full_name"])):
-                row["data"] = json.loads(row["payload"])
-                row["formatted_payload"] = json.dumps(row["data"], indent=2, ensure_ascii=True)
-                row["pr_url"] = f"https://github.com/{row['full_name']}/pull/{row['pr_number']}"
-                events.append(row)
-        return render_template("github_dashboard.html", account=account, events=events)
+        for row in storage.list_events(dsn, repo_id):
+            row["pr_url"] = f"https://github.com/{repo['full_name']}/pull/{row['pr_number']}"
+            row["formatted_payload"] = json.dumps(row["payload"], indent=2, ensure_ascii=True)
+            events.append(row)
+        return render_template("repo_detail.html", account=account, repo=repo, events=events)
+
+    @app.post("/repos/remove")
+    def remove_repo():
+        account = current_account()
+        if not account:
+            abort(403)
+        csrf = request.form.get("csrf", "")
+        if not hmac.compare_digest(csrf.encode(), account["csrf"].encode()):
+            abort(400, "Invalid request.")
+        repo_id = request.form.get("repo_id", "")
+        if not repo_id.isdigit():
+            abort(400, "Invalid repository.")
+        repo = storage.get_repository(dsn, int(repo_id))
+        # Only let a user remove a repo they can actually see.
+        if repo and accessible(repo["full_name"], repo["repo_id"], account["token"]):
+            storage.delete_repository(dsn, int(repo_id))
+        return redirect(url_for("dashboard"))
 
     @app.post("/webhooks/github")
     def webhook():
         raw = request.get_data()
-        expected = "sha256=" + hmac.new(app.config["GITHUB_WEBHOOK_SECRET"].encode(), raw, hashlib.sha256).hexdigest()
-        signature = request.headers.get("X-Hub-Signature-256", "")
-        if not hmac.compare_digest(signature.encode(), expected.encode()):
+        status, code = webhooks.handle_webhook(
+            dsn, app.config["GITHUB_WEBHOOK_SECRET"], raw,
+            request.headers.get("X-GitHub-Event"),
+            request.headers.get("X-Hub-Signature-256", ""),
+            request.get_json(silent=True) if request.is_json else None,
+            delivery=request.headers.get("X-GitHub-Delivery", ""),
+        )
+        if code == 401:
             abort(401, "Invalid webhook signature.")
-        if not request.is_json:
+        if code == 400 and not request.is_json:
             abort(415, "Expected a JSON webhook.")
-        payload = request.get_json()
-        if not isinstance(payload, dict):
-            abort(400, "Expected a JSON object.")
-        event = request.headers.get("X-GitHub-Event")
-        if event == "github_app_authorization" and payload.get("action") == "revoked":
-            sender = payload.get("sender")
-            if isinstance(sender, dict) and isinstance(sender.get("id"), int):
-                with database(dsn) as conn:
-                    with conn.cursor() as cur:
-                        cur.execute("DELETE FROM sessions WHERE value::jsonb->'user'->>'id' = %s",
-                                    (str(sender["id"]),))
-            return jsonify(status="authorization revoked")
-        if event != "pull_request" or payload.get("action") != "opened":
-            return jsonify(status="ignored")
-        repo, pr = payload.get("repository"), payload.get("pull_request")
-        delivery = request.headers.get("X-GitHub-Delivery", "")
-        if (not isinstance(repo, dict) or not isinstance(pr, dict) or not delivery or len(delivery) > 128
-                or type(repo.get("id")) is not int or repo["id"] <= 0
-                or not isinstance(repo.get("full_name"), str)
-                or not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repo["full_name"])
-                or repo["full_name"].split("/")[1] in (".", "..")
-                or type(pr.get("number")) is not int or pr["number"] <= 0
-                or not isinstance(pr.get("title"), str)):
-            abort(400, "Missing or invalid PR event fields.")
-        with database(dsn) as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "INSERT INTO github_events (delivery, received, repo_id, full_name, pr_number, payload) "
-                    "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT(delivery) DO NOTHING",
-                    (delivery, datetime.now(timezone.utc).isoformat(), repo["id"], repo["full_name"],
-                     pr["number"], json.dumps(payload, ensure_ascii=True)),
-                )
-                inserted = cur.rowcount
-                cur.execute("DELETE FROM github_events WHERE id NOT IN "
-                            "(SELECT id FROM github_events ORDER BY id DESC LIMIT 100)")
-        return jsonify(status="received" if inserted else "duplicate"), 202 if inserted else 200
+        return jsonify(status=status), code
 
     return app
 
