@@ -9,7 +9,10 @@ def create_entrypoint():
         return create_app()
     except ValueError:
         return create_setup_app("Application configuration is missing or invalid. Check the variables below.")
-    except OSError:
+    except Exception:
+        # Any other startup failure (e.g. the database is unreachable at cold
+        # start) must degrade to the setup page, not crash the serverless
+        # function with FUNCTION_INVOCATION_FAILED.
         return create_setup_app("Application failed to start. Check configuration and connectivity.")
 
 
