@@ -213,6 +213,74 @@ def create_app(config=None):
             storage.delete_repository(dsn, int(repo_id))
         return redirect(url_for("dashboard"))
 
+    # --- JSON API (consumed by the React SPA) --------------------------------
+
+    def _csrf_from_header():
+        return request.headers.get("X-CSRF-Token", "")
+
+    @app.get("/api/me")
+    def api_me():
+        account = current_account()
+        if not account:
+            return jsonify(error="unauthenticated"), 401
+        return jsonify(user=account["user"], csrf=account["csrf"], install_url=install_url)
+
+    @app.get("/api/repos")
+    def api_repos():
+        account = current_account()
+        if not account:
+            return jsonify(error="unauthenticated"), 401
+        repos = visible_repositories(account)
+        if repos is None:
+            return jsonify(error="unauthenticated"), 401
+        return jsonify(repos=[dict(r) for r in repos])
+
+    @app.get("/api/repos/<int:repo_id>/events")
+    def api_repo_events(repo_id):
+        account = current_account()
+        if not account:
+            return jsonify(error="unauthenticated"), 401
+        repo = storage.get_repository(dsn, repo_id)
+        if not repo:
+            return jsonify(error="not found"), 404
+        try:
+            if not accessible(repo["full_name"], repo["repo_id"], account["token"]):
+                return jsonify(error="not found"), 404
+        except GitHubError as error:
+            if error.status == 401:
+                logout_session()
+                return jsonify(error="unauthenticated"), 401
+            return jsonify(error="github error"), 502
+        events = []
+        for row in storage.list_events(dsn, repo_id):
+            e = dict(row)
+            e["pr_url"] = f"https://github.com/{repo['full_name']}/pull/{row['pr_number']}"
+            e["received_at"] = row["received_at"].isoformat() if row["received_at"] else None
+            events.append(e)
+        return jsonify(repo=dict(repo), events=events)
+
+    @app.delete("/api/repos/<int:repo_id>")
+    def api_remove_repo(repo_id):
+        account = current_account()
+        if not account:
+            return jsonify(error="unauthenticated"), 401
+        csrf = _csrf_from_header()
+        if not hmac.compare_digest(csrf.encode(), account["csrf"].encode()):
+            return jsonify(error="invalid csrf"), 403
+        repo = storage.get_repository(dsn, int(repo_id))
+        if repo and accessible(repo["full_name"], repo["repo_id"], account["token"]):
+            storage.delete_repository(dsn, int(repo_id))
+        return "", 204
+
+    @app.post("/api/logout")
+    def api_logout():
+        account = storage.session_get(dsn, session.get("login_id"))
+        csrf = _csrf_from_header()
+        if not account or not hmac.compare_digest(csrf.encode(), account["csrf"].encode()):
+            return jsonify(error="invalid csrf"), 403
+        logout_session()
+        return "", 204
+
     @app.post("/webhooks/github")
     def webhook():
         raw = request.get_data()
