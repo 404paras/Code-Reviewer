@@ -33,7 +33,7 @@ def create_setup_app(reason, environment=None):
             origin, origin_source = candidate, name
             break
     settings = []
-    for name in ("PUBLIC_BASE_URL", "SESSION_SECRET", "GITHUB_WEBHOOK_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"):
+    for name in ("PUBLIC_BASE_URL", "SESSION_SECRET", "GITHUB_WEBHOOK_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "DATABASE_URL"):
         value = environment.get(name, "")
         status = "Set (not verified)" if value else "Missing"
         if name in ("SESSION_SECRET", "GITHUB_WEBHOOK_SECRET") and value and len(value) < 32:

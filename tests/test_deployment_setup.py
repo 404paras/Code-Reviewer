@@ -13,24 +13,18 @@ class DeploymentSetupTests(unittest.TestCase):
         with patch.dict(os.environ, environment, clear=True):
             return runpy.run_path(str(path))["app"]
 
-    def test_vercel_startup_needs_no_secrets_and_never_initializes_sqlite(self):
-        with patch("github_app.create_app") as factory:
-            app = self.entrypoint({"VERCEL": "1", "VERCEL_PROJECT_PRODUCTION_URL": "example.vercel.app"})
-            factory.assert_not_called()
+    def test_missing_database_url_falls_back_to_setup_page(self):
+        app = self.entrypoint({"VERCEL": "1", "VERCEL_PROJECT_PRODUCTION_URL": "example.vercel.app"})
         response = app.test_client().get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"The setup page is running", response.data)
-        self.assertIn(b"Authentication and PR events are disabled", response.data)
-        self.assertNotIn("Set-Cookie", response.headers)
+        self.assertIn(b"configuration is missing or invalid", response.data)
+        self.assertNotIn(b"Set-Cookie", str(response.headers).encode())
 
-    def test_vercel_stays_setup_only_when_all_credentials_are_configured(self):
+    def test_setup_page_shown_when_credentials_missing(self):
         environment = {"VERCEL": "1", "PUBLIC_BASE_URL": "https://example.vercel.app",
                        "SESSION_SECRET": "signing-secret-" * 4, "GITHUB_WEBHOOK_SECRET": "webhook-secret-" * 4,
-                       "GITHUB_CLIENT_ID": "client-id-value", "GITHUB_CLIENT_SECRET": "client-secret-value",
-                       "GITHUB_EVENTS_DB": "/var/task/read-only.sqlite3"}
-        with patch("github_app.create_app") as factory:
-            app = self.entrypoint(environment)
-            factory.assert_not_called()
+                       "GITHUB_CLIENT_ID": "client-id-value", "GITHUB_CLIENT_SECRET": "client-secret-value"}
+        app = self.entrypoint(environment)
         response = app.test_client().get("/")
         self.assertEqual(response.status_code, 200)
         for name in ("SESSION_SECRET", "GITHUB_WEBHOOK_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"):
