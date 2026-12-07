@@ -3,6 +3,7 @@
 Review current files against a saved directory baseline. No Git repository or commit is required. The reviewer retrieves affected functions, callers, dependencies, schemas, tests, and repository rules before asking a model to review a change.
 
 See [APPROACH.md](./APPROACH.md) for the implementation walkthrough and links to the code.
+See [GITHUB_APP.md](./GITHUB_APP.md) for the hosted GitHub App (OAuth dashboard + PR webhooks).
 
 ## Setup
 
