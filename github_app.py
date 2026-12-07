@@ -28,6 +28,7 @@ def create_app(config=None):
         SECRET_KEY=os.environ.get("SESSION_SECRET", ""),
         GITHUB_CLIENT_ID=os.environ.get("GITHUB_CLIENT_ID", ""),
         GITHUB_CLIENT_SECRET=os.environ.get("GITHUB_CLIENT_SECRET", ""),
+        GITHUB_APP_SLUG=os.environ.get("GITHUB_APP_SLUG", ""),
         GITHUB_WEBHOOK_SECRET=os.environ.get("GITHUB_WEBHOOK_SECRET", ""),
         PUBLIC_BASE_URL=os.environ.get("PUBLIC_BASE_URL") or os.environ.get("BASE_URL", "http://localhost:8000"),
         DATABASE_URL=os.environ.get("DATABASE_URL_POOLED") or os.environ.get("DATABASE_URL", ""),
@@ -52,6 +53,9 @@ def create_app(config=None):
     app.config["SESSION_COOKIE_SECURE"] = parsed.scheme == "https"
     app.config["TRUSTED_HOSTS"] = [parsed.hostname]
     callback_url = base_url + "/auth/github/callback"
+    slug = app.config["GITHUB_APP_SLUG"]
+    # GitHub's native install/configure screen; None hides the button when unset.
+    install_url = f"https://github.com/apps/{slug}/installations/new" if slug else None
     dsn = app.config["DATABASE_URL"]
     storage.init_schema(dsn)
 
@@ -163,11 +167,11 @@ def create_app(config=None):
     def dashboard():
         account = current_account()
         if not account:
-            return render_template("github_dashboard.html", account=None)
+            return render_template("github_dashboard.html", account=None, install_url=install_url)
         repos = visible_repositories(account)
         if repos is None:
             return redirect(url_for("login"))
-        return render_template("github_dashboard.html", account=account, repos=repos)
+        return render_template("github_dashboard.html", account=account, repos=repos, install_url=install_url)
 
     @app.get("/repos/<int:repo_id>")
     def repo_detail(repo_id):
