@@ -13,7 +13,6 @@ export default function App() {
   }, [])
 
   if (me === 'loading') return <div className="page-center">Loading…</div>
-
   if (!me) return <Landing />
 
   return (

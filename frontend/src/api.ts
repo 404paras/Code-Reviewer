@@ -23,6 +23,7 @@ async function req<T>(method: string, path: string, csrf?: string): Promise<T> {
   if (csrf) headers['X-CSRF-Token'] = csrf
   const res = await fetch(path, { method, headers, credentials: 'same-origin' })
   if (res.status === 204) return undefined as T
+  if (!res.ok) throw new Error(String(res.status))
   return res.json()
 }
 
