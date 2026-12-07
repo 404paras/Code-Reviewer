@@ -39,6 +39,11 @@ function EventCard({ event }: { event: Event }) {
   )
 }
 
+function isMergedOrClosed(event: Event): boolean {
+  const pr = event.payload.pull_request as Record<string, unknown>
+  return pr.merged === true || pr.state === 'closed'
+}
+
 export default function RepoDetail({ me }: { me: MeResponse }) {
   const { id } = useParams<{ id: string }>()
   const [data, setData] = useState<{ repo: Repo; events: Event[] } | null | 'loading'>('loading')
@@ -50,12 +55,16 @@ export default function RepoDetail({ me }: { me: MeResponse }) {
       .catch(() => setData(null))
   }, [id])
 
+  const openEvents = data && data !== 'loading'
+    ? data.events.filter(e => !isMergedOrClosed(e))
+    : []
+
   return (
     <>
       <nav className="navbar">
         <span className="navbar-brand">Code Reviewer</span>
         <div className="navbar-right">
-          <span className="muted">Signed in as <strong>{me.user.login}</strong></span>
+          <span className="muted" style={{ fontSize: 13 }}>Signed in as <strong>{me.user.login}</strong></span>
         </div>
       </nav>
       <main className="container">
@@ -77,13 +86,13 @@ export default function RepoDetail({ me }: { me: MeResponse }) {
               <Link to="/">← All repositories</Link>
             </p>
 
-            {data.events.length === 0 ? (
+            {openEvents.length === 0 ? (
               <article className="card empty-state">
-                <h2>No pull request events yet</h2>
-                <p>Open a new pull request in this repository to see it here.</p>
+                <h2>No open pull request events</h2>
+                <p>Merged and closed PRs are hidden. Open a pull request to see it here.</p>
               </article>
             ) : (
-              data.events.map(e => <EventCard key={e.delivery} event={e} />)
+              openEvents.map(e => <EventCard key={e.delivery} event={e} />)
             )}
           </>
         )}

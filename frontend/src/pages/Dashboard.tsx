@@ -49,7 +49,6 @@ export default function Dashboard({ me, onMeChange }: { me: MeResponse; onMeChan
   async function handleLogout() {
     await api.logout(me.csrf)
     onMeChange(null)
-    window.location.href = '/auth/github'
   }
 
   return (
@@ -57,7 +56,7 @@ export default function Dashboard({ me, onMeChange }: { me: MeResponse; onMeChan
       <nav className="navbar">
         <span className="navbar-brand">Code Reviewer</span>
         <div className="navbar-right">
-          <span className="muted">Signed in as <strong>{me.user.login}</strong></span>
+          <span className="muted" style={{ fontSize: 13 }}>Signed in as <strong>{me.user.login}</strong></span>
           <button className="btn-ghost" onClick={handleLogout}>Sign out</button>
         </div>
       </nav>

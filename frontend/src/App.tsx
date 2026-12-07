@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { api, type MeResponse } from './api'
 import Dashboard from './pages/Dashboard'
 import RepoDetail from './pages/RepoDetail'
+import Landing from './pages/Landing'
 
 export default function App() {
   const [me, setMe] = useState<MeResponse | null | 'loading'>('loading')
@@ -13,11 +14,7 @@ export default function App() {
 
   if (me === 'loading') return <div className="page-center">Loading…</div>
 
-  if (!me) {
-    // Not signed in — redirect browser to Flask OAuth route
-    window.location.href = '/auth/github'
-    return null
-  }
+  if (!me) return <Landing />
 
   return (
     <Routes>
