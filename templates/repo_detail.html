@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ repo.full_name }} · Code Reviewer{% endblock %}
+{% block body %}
+  <header>
+    <h1>{{ repo.full_name }}</h1>
+    {% if account %}
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf" value="{{ account.csrf }}">
+      <span>Signed in as <strong>{{ account.user.login }}</strong></span>
+      <button type="submit">Sign out</button>
+    </form>
+    {% endif %}
+  </header>
+  <p><a href="{{ url_for('dashboard') }}">&larr; All repositories</a> · <span class="badge">sync: {{ repo.sync_status }}</span></p>
+  {% for event in events %}
+    {% set pr = event.payload.pull_request %}
+    <article>
+      <p><strong>#{{ event.pr_number }}</strong> · <code>pull_request.{{ event.action }}</code></p>
+      <h2><a href="{{ event.pr_url }}" rel="noreferrer">{{ pr.title }}</a></h2>
+      <dl>
+        <dt>Received (UTC)</dt><dd>{{ event.received_at }}</dd>
+        <dt>Delivery ID</dt><dd>{{ event.delivery }}</dd>
+        <dt>Author</dt><dd>{{ pr.get('user', {}).get('login', 'Unknown') }}</dd>
+        <dt>Branches</dt><dd>{{ pr.get('head', {}).get('ref', '?') }} → {{ pr.get('base', {}).get('ref', '?') }}</dd>
+        <dt>Head commit</dt><dd>{{ pr.get('head', {}).get('sha', '?') }}</dd>
+        <dt>Draft</dt><dd>{{ 'Yes' if pr.get('draft') else 'No' }}</dd>
+      </dl>
+      {% if pr.get('body') %}<details><summary>PR description</summary><pre>{{ pr.body }}</pre></details>{% endif %}
+      <details><summary>Full webhook JSON</summary><pre>{{ event.formatted_payload }}</pre></details>
+    </article>
+  {% else %}
+    <article>
+      <h2>No pull request events yet</h2>
+      <p>Open a new pull request in this repository to see it here. Existing pull requests are not imported.</p>
+    </article>
+  {% endfor %}
+{% endblock %}

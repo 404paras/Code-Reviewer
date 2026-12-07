@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Code Reviewer{% endblock %}</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 960px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: center; }
+    article { border: 1px solid #8886; border-radius: .6rem; padding: 1.25rem; margin: 1.5rem 0; }
+    h1, h2 { line-height: 1.2; }
+    button, .button { display: inline-block; padding: .6rem 1rem; border: 1px solid #888; border-radius: .4rem; font: inherit; background: none; cursor: pointer; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
+    dt { font-weight: 600; }
+    dd { margin: 0 0 .6rem; overflow-wrap: anywhere; }
+    .muted { opacity: .75; }
+    summary { cursor: pointer; }
+    a { color: #448bdf; }
+    .badge { display: inline-block; padding: .1rem .5rem; border-radius: .4rem; border: 1px solid #8886; font-size: .8rem; }
+    .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; }
+    {% block extra_style %}{% endblock %}
+  </style>
+</head>
+<body>
+  {% block body %}{% endblock %}
+</body>
+</html>
